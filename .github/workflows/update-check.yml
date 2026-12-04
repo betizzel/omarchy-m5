@@ -101,7 +101,8 @@ jobs:
           set -euo pipefail
           curl -fsSL "https://raw.githubusercontent.com/$GITHUB_REPOSITORY/$GITHUB_SHA/tools/update-source/enable" -o enable
           sudo cp enable /mnt/sys/var/tmp/enable
-          sudo chroot /mnt/sys bash /var/tmp/enable
+          ls -la enable /mnt/sys/var/tmp/enable
+          sudo chroot /mnt/sys bash -x /var/tmp/enable 2>&1
           grep -nE '^\s*(IgnorePkg|\[)' /mnt/sys/etc/pacman.conf
 
       - name: Upgrade it (pacman -Syu)
