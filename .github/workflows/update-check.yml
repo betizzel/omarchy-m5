@@ -7,6 +7,10 @@
 name: update-check
 
 on:
+  # Daily against the newest developer image, so an upstream package that starts clashing with ours
+  # (betizzel/omarchy-m5#34, #40) fails here before owners run omarchy update.
+  schedule:
+    - cron: '17 9 * * *'
   workflow_dispatch:
     inputs:
       release:
@@ -32,6 +36,16 @@ jobs:
       RELEASE: ${{ inputs.release }}
       PREINSTALL: ${{ inputs.preinstall }}
     steps:
+      - name: Pick the image (scheduled runs take the newest developer image)
+        run: |
+          set -euo pipefail
+          if [ -z "$RELEASE" ]; then
+            RELEASE=$(gh release list -R "$GITHUB_REPOSITORY" -L 100 --exclude-drafts --json tagName,publishedAt \
+              --jq '[.[] | select(.tagName | startswith("j714s-developer-image-"))] | sort_by(.publishedAt) | last | .tagName')
+            echo "RELEASE=$RELEASE" >> "$GITHUB_ENV"
+          fi
+          echo "image: $RELEASE"
+
       - name: Download and check the image
         run: |
           set -euo pipefail
@@ -122,10 +136,14 @@ jobs:
       - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
         if: always()
         with:
-          name: update-check-${{ inputs.release }}
+          name: update-check-${{ env.RELEASE }}
           path: |
             ${{ runner.temp }}/upgrade.log
             ${{ runner.temp }}/before.txt
             ${{ runner.temp }}/after.txt
             ${{ runner.temp }}/keyring-units.txt
           retention-days: 14
+
+      - name: Fail when the upgrade did not complete
+        run: |
+          grep -qx 'pacman exit: 0' "$RUNNER_TEMP/upgrade.log"
