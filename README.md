@@ -36,6 +36,8 @@ omarchy update     # from then on, like any other package
 ```
 
 Turned it on before 2026-11-27? Run `bash enable` once more to get the GPU drivers.
+Installed image 11 and never ran `bash enable`? Since 2026-12-02 `omarchy update` stops with "conflicting files"
+(`MacBook Pro J714.conf`); the two lines above fix it.
 [What it does and why it's safe](tools/update-source/README.md). New to all this? [Install guide](docs/install.md).
 
 ## Latest

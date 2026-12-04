@@ -2,6 +2,14 @@
 
 Newest first. The full work notes are in [work/](work/).
 
+**2026-12-04:** **Image 11 installs that never ran `bash enable` can't update.** The image pins our firmware package
+at j714s16-4 until the repo is turned on, so since upstream's `alsa-ucm-conf-aurora 10.aurora4` (2026-12-02) `omarchy
+update` stops with "conflicting files" on the J714 UCM profiles. Run `bash enable`, then `omarchy update` ([Get
+updates](../README.md#get-updates)); checked on image 11 in update-check run 47393323413: 92 packages, firmware
+j714s16-5, kernel v272-28, Aura aurora25, Mesa a6853addcd0. update-check now runs every day against the newest image
+with the repo turned on, so a clash like this one or [#40](https://github.com/betizzel/omarchy-m5/issues/40) shows
+there first.
+
 **2026-12-02, through `omarchy update`:** **`omarchy update` works again.** Upstream's `alsa-ucm-conf-aurora
 10.aurora4` and `avd-fw 0.2.aurora4` now ship the J714 audio profiles and the video decoder's v5-t2 firmware that our
 `omarchy-aurora-firmware` carried, and two owners of one file stop the whole update ("conflicting files"). Firmware
