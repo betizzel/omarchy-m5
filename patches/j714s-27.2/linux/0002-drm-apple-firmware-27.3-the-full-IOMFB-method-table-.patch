@@ -1,7 +1,7 @@
-From 3185e6a63b79f0dba22b8ffa062e572ee1f06d5e Mon Sep 17 00:00:00 2001
+From c2fefb23899e95ee9c2816d79d3a67525f24b2ae Mon Sep 17 00:00:00 2001
 From: Rolando Trevino <rolotrealanis@gmail.com>
 Date: Thu, 12 Nov 2026 08:13:48 -0500
-Subject: [PATCH 02/16] drm/apple: firmware 27.3: the full IOMFB method table
+Subject: [PATCH 02/15] drm/apple: firmware 27.3: the full IOMFB method table
  and the 27.3 swap record (J716s daily)
 
 Private to the J716s daily: the IDs beyond the 20 traced ones and the 27.3 swap layout were
@@ -20,10 +20,10 @@ Claude-Session: https://claude.ai/code/session_01BV6NpkesyT31Ta49VjQELY
  5 files changed, 154 insertions(+), 42 deletions(-)
 
 diff --git a/drivers/gpu/drm/apple/dcp-internal.h b/drivers/gpu/drm/apple/dcp-internal.h
-index a7c6e5ef9af2..cd4451848205 100644
+index 81cf7a5545e3..69b840a87523 100644
 --- a/drivers/gpu/drm/apple/dcp-internal.h
 +++ b/drivers/gpu/drm/apple/dcp-internal.h
-@@ -826,6 +826,8 @@ struct apple_dcp {
+@@ -908,6 +908,8 @@ struct apple_dcp {
  	bool v27_a407;
  	struct dcp_swap_submit_req_v27_a407 present_v27_a407;
  	struct dcp_swap_submit_req_v27_a407 peer_present_v27_a407;
@@ -66,10 +66,10 @@ index eb5e11c6868e..1433b0176170 100644
  	if (READ_ONCE(peer->crashed))
  		dcp_peer_swap_error(owner, "peer publication", -EIO);
 diff --git a/drivers/gpu/drm/apple/iomfb_template.c b/drivers/gpu/drm/apple/iomfb_template.c
-index f55de16a12e6..51afc973b56e 100644
+index 810791129ec3..738474a598a0 100644
 --- a/drivers/gpu/drm/apple/iomfb_template.c
 +++ b/drivers/gpu/drm/apple/iomfb_template.c
-@@ -424,6 +424,11 @@ static void dcp_swap_submit(struct apple_dcp *dcp, bool oob,
+@@ -425,6 +425,11 @@ static void dcp_swap_submit(struct apple_dcp *dcp, bool oob,
  			    dcp_callback_t cb, void *cookie)
  {
  	const void *data = request;
@@ -81,7 +81,7 @@ index f55de16a12e6..51afc973b56e 100644
  
  #if DCP_FW_H17(DCP_FW_VER) && DCP_FW_VER < DCP_FW_VERSION(27, 0, 0)
  	if (dcp_is_ext26(dcp)) {
-@@ -472,23 +477,24 @@ static void dcp_swap_submit(struct apple_dcp *dcp, bool oob,
+@@ -473,23 +478,24 @@ static void dcp_swap_submit(struct apple_dcp *dcp, bool oob,
  		dcp->present_v27.swap.brightness_nits =
  			get_unaligned_le64(dcp->present_h17p.swap + 0x35e);
  		dcp_external_stamp_submit(dcp, &dcp->present_v27.swap);
@@ -116,10 +116,10 @@ index f55de16a12e6..51afc973b56e 100644
  }
  #else
 diff --git a/drivers/gpu/drm/apple/iomfb_v27.c b/drivers/gpu/drm/apple/iomfb_v27.c
-index 1f2e8121127c..41170872eebb 100644
+index f9807c9bf2fb..d660ae226d3d 100644
 --- a/drivers/gpu/drm/apple/iomfb_v27.c
 +++ b/drivers/gpu/drm/apple/iomfb_v27.c
-@@ -257,37 +257,58 @@ static const struct dcp_method_entry dcp_methods_27_2[dcpep_num_methods] = {
+@@ -265,37 +265,58 @@ static const struct dcp_method_entry dcp_methods_27_2[dcpep_num_methods] = {
  };
  
  /*
@@ -207,7 +207,7 @@ index 1f2e8121127c..41170872eebb 100644
  };
  
  const struct dcp_method_entry *iomfb_v27_methods(const char *compat)
-@@ -427,6 +448,47 @@ const char *iomfb_v27_missing_method(const struct dcp_method_entry *methods,
+@@ -435,6 +456,47 @@ const char *iomfb_v27_missing_method(const struct dcp_method_entry *methods,
  	return first;
  }
  
@@ -256,10 +256,10 @@ index 1f2e8121127c..41170872eebb 100644
  #define dcp_methods (dcp->v27_methods)
  
 diff --git a/drivers/gpu/drm/apple/iomfb_v27.h b/drivers/gpu/drm/apple/iomfb_v27.h
-index d6978e36a49d..1e89e744aa2e 100644
+index 383d345c33ea..f73eeb2941a0 100644
 --- a/drivers/gpu/drm/apple/iomfb_v27.h
 +++ b/drivers/gpu/drm/apple/iomfb_v27.h
-@@ -129,10 +129,48 @@ static_assert(offsetof(struct dcp_swap_v27, bl_limit) == 0x376);
+@@ -133,6 +133,39 @@ static_assert(offsetof(struct dcp_swap_v27, bl_limit) == 0x376);
  static_assert(offsetof(struct dcp_swap_v27, edr_scale) == 0x37e);
  static_assert(offsetof(struct dcp_swap_v27, edr_headroom) == 0x3e6);
  
@@ -299,7 +299,10 @@ index d6978e36a49d..1e89e744aa2e 100644
  void iomfb_serialize_present_v27(struct dcp_swap_submit_req_v27 *wire,
  				const struct dcp_swap_submit_req_h17p *request);
  void iomfb_serialize_present_v27_a407(struct dcp_swap_submit_req_v27_a407 *wire,
- 				      const struct dcp_swap_submit_req_h17p *request);
+@@ -154,6 +187,11 @@ int dcp_v27_rt_bw_reply(void *out, u32 out_len, const void *in, u32 in_len,
+ 			bool has_doorbell);
+ #endif
+ 
 +struct apple_dcp;
 +bool iomfb_v27_swap_is_27_3(const struct apple_dcp *dcp);
 +void *iomfb_v27_swap_wire(const struct apple_dcp *dcp,

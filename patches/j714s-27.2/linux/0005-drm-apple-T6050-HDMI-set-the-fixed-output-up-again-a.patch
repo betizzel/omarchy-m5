@@ -1,7 +1,7 @@
-From 2b0d844f4d613d6e57542b3b4dd61fb770e77db5 Mon Sep 17 00:00:00 2001
+From 156504e446fb076d160320e6f6c0b2afcada55cd Mon Sep 17 00:00:00 2001
 From: FatBoy721 <203330788+FatBoy721@users.noreply.github.com>
 Date: Mon, 16 Nov 2026 21:13:51 -0500
-Subject: [PATCH 05/16] drm/apple: T6050 HDMI: set the fixed output up again
+Subject: [PATCH 05/15] drm/apple: T6050 HDMI: set the fixed output up again
  after a system sleep
 
 After an s2idle on the J714s with a display on the HDMI port the display
@@ -63,39 +63,22 @@ base, 3766943238bd, with the J714s HDMI DT and ATC3 usb-aon always-on):
 Not tried: a USB-C display or dock across a sleep (the owner has neither).
 
 Signed-off-by: FatBoy721 <203330788+FatBoy721@users.noreply.github.com>
+[r29 port: upstream #3867 (df35e00a666d) dropped the external_native gate in dcp_fixed_hdmi_reinit_locked() and reinits every fixed HDMI output after a deep sleep. dcp_fixed_hdmi_sleeps() is gone; the T6050 check moved to the s2idle caller in dcp_platform_resume(), which upstream still gates on external_native]
 ---
- drivers/gpu/drm/apple/dcp-fabric.c | 30 +++++++++++++++++++++++++-----
- drivers/gpu/drm/apple/dcp.c        |  8 +++++---
- 2 files changed, 30 insertions(+), 8 deletions(-)
+ drivers/gpu/drm/apple/dcp-fabric.c | 10 ++++++----
+ drivers/gpu/drm/apple/dcp.c        | 14 ++++++++++++--
+ 2 files changed, 18 insertions(+), 6 deletions(-)
 
 diff --git a/drivers/gpu/drm/apple/dcp-fabric.c b/drivers/gpu/drm/apple/dcp-fabric.c
-index 3f82e1800b4c..0b19f167e8ef 100644
+index 048cfb97a5b2..55500ffcac43 100644
 --- a/drivers/gpu/drm/apple/dcp-fabric.c
 +++ b/drivers/gpu/drm/apple/dcp-fabric.c
-@@ -1418,19 +1418,39 @@ void dcp_fabric_hdmi_resume(struct apple_dcp *dcp)
+@@ -1494,12 +1494,14 @@ void dcp_fabric_hdmi_resume(struct apple_dcp *dcp)
  }
  
  /*
 - * T6030 HDMI output: the ATC PHY that runs it as four-lane DP, and the
 - * crossbar it goes through, are in power domains that system sleep may
-+ * The fixed HDMI outputs whose PHY and crossbar sleep with their ATC power
-+ * domain: the T6030 one, and the T6050 J714s one (dcpext3 through the atc3
-+ * crossbar). On the T6050 the crossbar driver restores no route after a power
-+ * loss (apple_dpxbar_resume() is T6030-only) and the H17P sleep path parks
-+ * only Type-C routes (dcp_typec_route_park()), so after an s2idle the crossbar
-+ * wakes with its select register cleared while the mux core still holds the
-+ * selection: the next connect gets no AUX (link faults 22 and 24) until a
-+ * reboot. The M1/M2 Pro HDMI ports keep their setup and are left alone.
-+ */
-+static bool dcp_fixed_hdmi_sleeps(struct apple_dcp *dcp)
-+{
-+	if (!dcp->fixed_phy || !dcp->hdmi_hpd)
-+		return false;
-+	return dcp->external_native ||
-+	       of_device_is_compatible(dcp->dev->of_node, "apple,t6050-dcpext");
-+}
-+
-+/*
 + * T6030 and T6050 HDMI output: the ATC PHY that runs it as four-lane DP, and
 + * the crossbar it goes through, are in power domains that system sleep may
   * switch off, losing their setup, and the converter is powered through
@@ -109,33 +92,31 @@ index 3f82e1800b4c..0b19f167e8ef 100644
   */
  static void dcp_fixed_hdmi_reinit_locked(struct apple_dcp *dcp, const char *why)
  {
- 	int ret = 0;
- 
- 	lockdep_assert_held(&dcp_typec_fabric_lock);
--	if (!dcp->external_native || !dcp->fixed_phy || !dcp->hdmi_hpd)
-+	if (!dcp_fixed_hdmi_sleeps(dcp))
- 		return;
- 	dev_info(dcp->dev, "HDMI: setting up the output again (%s)\n", why);
- 	if (dcp->hdmi_pwren)
 diff --git a/drivers/gpu/drm/apple/dcp.c b/drivers/gpu/drm/apple/dcp.c
-index 93266c5be326..9b64dacf6ab5 100644
+index cabd032bfe86..895cbd2b40a1 100644
 --- a/drivers/gpu/drm/apple/dcp.c
 +++ b/drivers/gpu/drm/apple/dcp.c
-@@ -11755,9 +11755,11 @@ static int dcp_platform_resume(struct device *dev)
+@@ -13651,8 +13651,18 @@ static int dcp_platform_resume(struct device *dev)
  	if (dcp_is_external_h17p(dcp))
  		dcp_typec_route_unpark(dcp);
  	dcp_enable_typec_work(dcp);
 -	/* The HDMI output's PHY and crossbar may have lost their setup in sleep. */
 -	if (dcp->external_native)
--		dcp_fabric_hdmi_reinit(dcp, "after system sleep");
 +	/*
-+	 * The HDMI output's PHY and crossbar may have lost their setup in sleep
-+	 * (T6030, T6050; a no-op elsewhere).
++	 * The HDMI output's PHY and crossbar may have lost their setup in sleep:
++	 * the T6030 one, and the T6050 J714s one (dcpext3 through the atc3
++	 * crossbar). On the T6050 the crossbar driver restores no route after a
++	 * power loss (apple_dpxbar_resume() is T6030-only) and the H17P sleep path
++	 * parks only Type-C routes (dcp_typec_route_park()), so after an s2idle
++	 * the crossbar wakes with its select register cleared while the mux core
++	 * still holds the selection. The M1/M2 Pro HDMI ports keep their setup
++	 * and are left alone.
 +	 */
-+	dcp_fabric_hdmi_reinit(dcp, "after system sleep");
++	if (dcp->external_native ||
++	    of_device_is_compatible(dev->of_node, "apple,t6050-dcpext"))
+ 		dcp_fabric_hdmi_reinit(dcp, "after system sleep");
  	/* Before the HPD IRQ comes back: an edge from now on is replayed. */
  	if (dcp->hdmi_hpd_irq)
- 		dcp_hdmi_unplugged_in_sleep(dcp);
 -- 
 2.56.1
 

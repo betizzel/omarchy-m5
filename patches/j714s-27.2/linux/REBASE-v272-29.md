@@ -1,0 +1,114 @@
+# linux-aurora r29 rebase: v272-28's 16 patches onto current upstream, plus #4286
+
+- Old base: aurora-silicon/linux b32acf0b7844 (v272-28) + 16 patches (this directory at v272-28)
+- New base: main 03e250c8a1d37a4ff404cec6e448f6e1122261fe (2107 commits later)
+- Tree: ush ~/m5/work/k29-git (worktree of ~/m5/work/linux), HEAD eb69ac0a1f95
+- Series: 0001..0015, written with `git format-patch 03e250c8`
+- Control: all 16 old patches still `git am` in order onto b32acf0b (tag r29-old in the tree)
+- New at the end: aurora-silicon/linux #4286 (tully-8888), head 46232f7d211f, both commits cherry-picked unchanged
+- Build: package built on ush, see Checks
+
+## Per-patch decisions
+
+| Old | Decision | New | Evidence |
+| --- | --- | --- | --- |
+| 0001 adaptive sync param name | (c) ported clean | 0001 | Upstream still sends a bare `15` at both fw27 sites (iomfb_template.c 2676, 4455). No functional change |
+| 0002 fw 27.3 full IOMFB table + 27.3 swap record | (c) ported, context only | 0002 | iomfb_v27.h conflict only: upstream added the D003 extended bandwidth reply declarations at the same spot (8f9a1eb3c5d9, bdff788a215b, af1d77fc4081). Both kept. No upstream commit touches the 27.3 table or swap; iomfb-peer-runtime-v27.inc unchanged |
+| 0003 J714s HDMI DT | (c) ported, context only, see Unsure | 0003 | The #include goes before the camera-indicator block, which is now upstream (#3661). This is the same file order as v272-28. Upstream 529fabddbcf6 added a shared t6050-atc3-hdmi.dtsi (dcpext0, hybrid, PHY and crossbar disabled until the boot loader enables them). Only the K114s/K114c include it. Its message says the J714s "can once their HDMI is tested", so ours is kept beside it |
+| 0004 T6050 HDMI: complete flips locally while connecting | (c) ported clean, see Unsure | 0004 | No upstream equivalent. Upstream #3667 (106a78345f37, 7ad8a08fe73e) holds the firmware's unplug report after the converter's power-up HPD blink. That is the same blink, handled by a different mechanism: it does not complete swallowed presents |
+| 0005 T6050 HDMI: set the output up again after sleep | (c) ported, adapted | 0005 | Upstream #3867 (df35e00a666d) dropped the `external_native` gate in dcp_fixed_hdmi_reinit_locked(). It now reinits every fixed HDMI output after a deep sleep, which covers the J714s deep-sleep path. dcp_platform_resume() (s2idle) is still `external_native` only upstream. Our dcp_fixed_hdmi_sleeps() is gone, and the T6050 check moved to that caller. The reinit comment is kept. "[r29 port: ...]" line added |
+| 0006 centauri t6050 WPA/WPA2 mixed (TKIP group) | (c) ported, adapted | 0006 | Upstream #3282 (f18d9d05cee8, 41d06c6a4ed9) added open networks. The connect refusal now has an `!open && (...)` branch, and the group check moved into it. #3944 (band caps) does not touch ciphers. Upstream still has no TKIP. "[r29 port: ...]" line added |
+| 0007 J716s front camera | (c) ported, context only | 0007 | Upstream's J716s gained ATC0, the right router, the LSTX pins, High Power mode and the GPU/panel include after the ISP include. The &isp0 override is appended after them. t6050-isp.dtsi is unchanged. #3928 (c15fc569938a) picks setfiles by platform ID; `apple,imx958-setfile`, the cil reg and the cil properties still have no reader in the kernel tree (as in v272-28) |
+| 0008 J716s jack, mics, AOP; speakers held off | (c) ported clean | 0008 | Upstream J716s still says "Audio is not brought up". The pinctrl_ap reservation is a different controller from upstream's new pinctrl_aop LSTX line |
+| 0009 sleep: admit binned part (#3419) | (a) upstream | - | 9c56dce5a3b2 is on main (merge 5f711217e01d). Its +/- lines are identical to old 0009 (the patch-id differs only through context). Checked in sleep.c on main: fewer_cpus, the DT CPU inventory and the s2idle default |
+| 0010 J714s software camera indicator (#3661) | (a) upstream | - | 2c29469663cf is on main (merge 6c0352e751ca). +/- lines identical. The new J714s DTB has `apple,camera-indicator-surface = <3>` on dcp and `apple,camera-indicator = <&dcp>` on isp0 from upstream |
+| 0011 J714c SEP and Touch ID | (c) ported, context only | 0009 | Appended after upstream's new J714c tail (ports and High Power). Replaced by new 0012 anyway |
+| 0012 J714c High Power mode | (a) upstream | - | 2832e58dd4b6 adds `apple,high-power-mode` to t6050-j714c.dts (and the other M4/M5 Pro/Max MacBook Pros) |
+| 0013 J714c GPU + panel hand-off | (c) ported, context only | 0010 | Old 0012's High Power block was in the context and is left out |
+| 0014 J714c jack, mics, AOP; speakers held off | (c) ported clean | 0011 | - |
+| 0015 J714c described as the J714s | (c) ported, file unchanged | 0012 | Upstream t6050-j714s.dts changed only by #3661, which was already in the series, so a regeneration gives v272-28's file byte for byte. It replaces upstream's newer J714c work (c1022cbe5354 left-back port and left-front router, 647786f06b15, 2832e58dd4b6), as before. The peripherals.dtsi hunk (T6050_J714C) applies unchanged. "[r29 port: ...]" line added |
+| 0016 J714s LSTX pin back | (c) ported clean | 0013 | Not upstream. Still needed: new 0003 re-reserves AOP pin 79 |
+| - | new, #4286 commit 1 | 0014 | 9e8fe6433743 "t6050-j714s: set the busy CPU memory floor", cherry-picked clean (author vlad, message and Signed-off-by kept). `apple,cpu-busy-floor = <6 2>` on &clpc |
+| - | new, #4286 commit 2 | 0015 | 46232f7d211f "clpc: lift fabric while GPU and ANE work run together", cherry-picked clean (author, message and Signed-off-by kept) |
+
+Totals: 16 old patches -> 13 kept. 3 dropped as upstream: 0009 (#3419), 0010 (#3661), 0012 (2832e58dd4b6). 2 added from #4286, so the series is 15.
+
+Ported commits keep the original author, date and message. Each adapted one has a
+"[r29 port: ...]" line saying what changed.
+
+### #4286
+
+- State on 2026-12-04: open, not reviewed by a maintainer. The project's automated reviewer
+  approved the head; review is still required.
+- Base: 9c9e5f035baa, 304 commits behind 03e250c8. Both commits apply to 03e250c8 without
+  conflicts.
+- Hardware testing: the author tested on a J714s with an earlier version of the clpc.c commit,
+  not identical to 46232f7d. That version was on another base and carried other CLPC changes,
+  and the floor came from a Stage 2 DT overlay, not this DTS. Nobody has tested this exact head
+  on hardware.
+- Scope: the floor is on the J714s only. The J714c file (new 0012) does not get it.
+- Host check on the new base: `tools/asahi/clpc-gpu-demand-tests.py` passes (52 PASS lines,
+  negative controls included).
+
+## Checks
+
+- Combined patch: the 15 files concatenated into linux-j714s-27.2.patch apply to the 03e250c8
+  GitHub tarball with `patch -Np1 -F0` (no fuzz). All 17 touched files match the git tree.
+- DTBs: all 11 apple/t6050-*.dtb built at HEAD (defconfig, LLVM=1, host dtc, O=/tmp/r29-o), with
+  no dtc warnings.
+- Old vs new DTBs: J714s, J714c and J716s built from the old series (scratch worktree /tmp/r29-base
+  at r29-old) and from the new one. Both were also built at plain b32acf0b and 03e250c8, so the
+  effect of the series can be compared on each base (properties flattened, phandle references
+  resolved to paths where the property is a known reference).
+  - J714s: the series' effect is the same on both bases, except that camera-indicator-surface and
+    camera-indicator now come from upstream, and `apple,cpu-busy-floor` is new. The other
+    differences are phandle renumbering.
+  - J714c and J714s, old vs new: the same upstream-caused changes on both boards. Besides
+    renumbering, the J714s-only differences are `apple,cpu-busy-floor` and the SPMI node path
+    (the Max's soc-max layout).
+  - J716s: the series' effect is the same on both bases (phandle renumbering only).
+- C objects: aurora_defconfig + COMPILE_TEST, DRM_APPLE=m, APPLE_SOC_SLEEP, APPLE_CLPC,
+  APPLE_CENTAURI_T6050(_WIFI); RUST off; LLVM=1 (clang 23.1.5).
+  - Built: drivers/gpu/drm/apple/ (67 objects), drivers/soc/apple/sleep.o and clpc.o,
+    drivers/net/wireless/apple/centauri/t6050/.
+  - Result: no errors or warnings at the default W level.
+  - The first compile caught a missing parenthesis in the 0006 port; it was fixed before
+    format-patch.
+- Config: `make olddefconfig` of the recipe's config on 03e250c8 adds only new upstream symbols at
+  their defaults (APPLE_ADT_SYSFS, APPLE_J613_DISPLAY_SYNC, APPLE_MCC_BOOT_DMA, APPLE_PANEL_NOTCH,
+  APPLE_PMGR_PSD, APPLE_SEP_HDCP_INTERFACE, ARM64_TPIDRRO_CPU, DRM_APPLE_CEC; off: DRM_XE,
+  DRM_APPLE_DCP_T8152, HID_APPLE_MTP_KIWI, I2C_DP855, SENSORS_APPLE_AON_PTD, USB_BILLBOARD).
+  None is needed by the J714s: I2C_DP855 is used only by the K114/K116 DT. validate-config.py
+  passes. config and j714s-required.config are unchanged.
+- KUnit: not run.
+- Package: see the v272-29 build below.
+
+## Unsure
+
+- **New 0003 against upstream's t6050-atc3-hdmi.dtsi (529fabddbcf6).** The two descriptions of the
+  same port differ:
+  - Upstream: dcpext0 as a hybrid pipeline, crossbar index 0, PHY core window 0x2d000, PHY and
+    crossbar left disabled for the boot loader to enable.
+  - Ours: dcpext3, crossbar index 6, core window 0x2c400, both enabled.
+  - The T6050 dp-phy driver needs at least 0x2c400 for a non-combo PHY (atc-t6050-dp.c, unchanged
+    since its first commit).
+  - Moving the J714s to the shared file needs hardware tests and a matching Aura hand-off.
+- **New 0005 in s2idle**. The s2idle reinit now runs on every apple,t6050-dcpext with a fixed PHY
+  and an HDMI HPD GPIO. That now includes the K114 HDMI port on dcpext0 (upstream's new file), not
+  only the J714s. It is the same crossbar block, but untested there.
+- **New 0004 next to #3667.** Our local flip completion and upstream's held unplug both act during
+  the converter's HPD blink, and both are active on the J714s HDMI port. Untested together on
+  hardware.
+- **New 0006**: built, not run. The open-network branch and the TKIP group check have not been
+  tried together on hardware.
+- **New 0012**: a verbatim copy of v272-28's file. Upstream's own J714c now describes ATC0 through
+  t6050-atc0-enable.dtsi with K114c values (and an atcphy0 alias); ours keeps the J714s's
+  t6050-j714s-left-back.dtsi. The same caveats as in REBASE-v272-28.md still apply (the SMC
+  soc-die limits come from the J714s ADT).
+- **New 0014-0015 (#4286)**: see the #4286 section. On the J714s, CPU memcpy now runs at DCS 6
+  instead of 5, and concurrent GPU and ANE work lifts fabric to 3. Power and thermal effects on
+  this machine are not measured here.
+- Carried over from v272-28 and still open: 0006 (now 0005) PHY reasoning after #3591; the AVE
+  question is gone (old 0004 was dropped at v272-28).
+- Tooling note: rerere is enabled in ~/m5/work/linux. It reused v272-28's resolution for 0003's
+  j714s.dts conflict (checked: the same order as the v272-28 tree).

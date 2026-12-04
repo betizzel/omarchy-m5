@@ -1,7 +1,7 @@
-From 2510066400102513f7c23743a5f939445135fc75 Mon Sep 17 00:00:00 2001
+From f72a1c2fd94fdbc5c3a9705552cb048ca4d7102b Mon Sep 17 00:00:00 2001
 From: Julian Arango <95070226+ja-818@users.noreply.github.com>
 Date: Sun, 22 Nov 2026 21:46:25 -0500
-Subject: [PATCH 08/16] arm64: dts: apple: t6050-j716s: jack, microphones and
+Subject: [PATCH 08/15] arm64: dts: apple: t6050-j716s: jack, microphones and
  AOP sensors; speakers held off
 
 The J716s's AOP, its audio service, microphone array, light sensor and
@@ -23,10 +23,10 @@ Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
  1 file changed, 96 insertions(+), 6 deletions(-)
 
 diff --git a/arch/arm64/boot/dts/apple/t6050-j716s.dts b/arch/arm64/boot/dts/apple/t6050-j716s.dts
-index d6fcac2f181b..6c0913f1b6c2 100644
+index 7d7bdce70c8b..46b66085937b 100644
 --- a/arch/arm64/boot/dts/apple/t6050-j716s.dts
 +++ b/arch/arm64/boot/dts/apple/t6050-j716s.dts
-@@ -447,22 +447,50 @@ &usb_drd2_dart_1 {
+@@ -454,22 +454,50 @@ &usb_drd2_dart_1 {
  	status = "okay";
  };
  
@@ -83,7 +83,7 @@ index d6fcac2f181b..6c0913f1b6c2 100644
  };
  
  /*
-@@ -682,3 +710,65 @@ preset1 {
+@@ -771,3 +799,65 @@ preset1 {
  		};
  	};
  };

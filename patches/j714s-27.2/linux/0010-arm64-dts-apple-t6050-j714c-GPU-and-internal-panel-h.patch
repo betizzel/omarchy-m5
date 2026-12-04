@@ -1,0 +1,42 @@
+From 05cbc42bc302d11e51c4551f939924ada6f648e8 Mon Sep 17 00:00:00 2001
+From: XY55bqg6iAw8ttP <132220364+XY55bqg6iAw8ttP@users.noreply.github.com>
+Date: Thu, 26 Nov 2026 00:57:01 +0100
+Subject: [PATCH 10/15] arm64: dts: apple: t6050-j714c: GPU and internal panel
+ hand-off
+
+The J714c had only the generic peripherals GPU node ("apple,agx-t6050",
+no "gpu" alias, no mailboxes), which neither the loader's T6050 hand-off
+nor the driver matches, so the GPU stayed off. Take the J714s's
+hand-off description. The driver reads G17S or G17C from the GPU's ID
+registers and takes the M5 Max configuration on its own; the node has no
+operating points. The 14.2-inch panel is the J714s's.
+
+Tested on a J714c on the 27.2 stub with Aura 22b71758 plus the G17C
+26B123 row: "GPU firmware: 27.2 (26B123), G17C", both roles' initdata
+acknowledged, Vulkan 1.4 and GL 4.6 on the G17C (Mesa e705eca), vkcube
+300 frames; the internal panel on DCP at 3024x1964 120 Hz.
+
+Signed-off-by: XY55bqg6iAw8ttP <132220364+XY55bqg6iAw8ttP@users.noreply.github.com>
+---
+ arch/arm64/boot/dts/apple/t6050-j714c.dts | 8 ++++++++
+ 1 file changed, 8 insertions(+)
+
+diff --git a/arch/arm64/boot/dts/apple/t6050-j714c.dts b/arch/arm64/boot/dts/apple/t6050-j714c.dts
+index 588761ad75a3..dc02ba110338 100644
+--- a/arch/arm64/boot/dts/apple/t6050-j714c.dts
++++ b/arch/arm64/boot/dts/apple/t6050-j714c.dts
+@@ -604,3 +604,11 @@ mesa: fingerprint@0 {
+ 		firmware-name = "apple/mesacal-j714c.bin", "apple/msrk-j714c.bin";
+ 	};
+ };
++
++/*
++ * GPU (G17C) and internal panel: the J714s's hand-off description. The loader finds
++ * the GPU through the "gpu" alias and checks for "apple,agx-g17s"; the driver reads
++ * G17S or G17C from the GPU's ID registers and takes the M5 Max configuration itself.
++ * The node has no operating points of its own. The 14.2-inch panel is the J714s's.
++ */
++#include "t6050-j714s-gpu-panel.dtsi"
+-- 
+2.56.1
+

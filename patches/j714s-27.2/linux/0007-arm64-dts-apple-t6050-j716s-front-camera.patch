@@ -1,10 +1,9 @@
-From 13e19b06d0408aca6b585bd81c2b060fea457524 Mon Sep 17 00:00:00 2001
+From 40955d8bda13e83a91716155dcd5d7da676ea533 Mon Sep 17 00:00:00 2001
 From: Julian Arango <95070226+ja-818@users.noreply.github.com>
 Date: Sun, 22 Nov 2026 21:46:25 -0500
-Subject: [PATCH 07/16] arm64: dts: apple: t6050-j716s: front camera
+Subject: [PATCH 07/15] arm64: dts: apple: t6050-j716s: front camera
 
 The J716s's camera: the shared T6050 ISP description (as upstream's
-#2275 adds for the J716s), the camera light (ADT eic offset 141, the
 J714s's eic), presets 1920x1080 and 1280x720 on config 5, and
 apple,imx958-setfile = <0x2224>. The J716sAP 27.2 (26B123) ADT's isp0
 and its DARTs are the J714s's but for the sensor type (0x76), and the
@@ -22,13 +21,13 @@ Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
  1 file changed, 43 insertions(+)
 
 diff --git a/arch/arm64/boot/dts/apple/t6050-j716s.dts b/arch/arm64/boot/dts/apple/t6050-j716s.dts
-index 0f86086fbb3f..d6fcac2f181b 100644
+index 210392729366..7d7bdce70c8b 100644
 --- a/arch/arm64/boot/dts/apple/t6050-j716s.dts
 +++ b/arch/arm64/boot/dts/apple/t6050-j716s.dts
-@@ -639,3 +639,46 @@ &atc1_phy {
+@@ -728,3 +728,46 @@ &clpc {
  
- /* The camera. The loader sets the platform ID from the ADT isp0 sensor-type (0x76). */
- #include "t6050-isp.dtsi"
+ /* The GPU and the internal panel, for the boot loader's handoff */
+ #include "t6050-j716s-gpu-panel.dtsi"
 +
 +&isp0 {
 +	/*

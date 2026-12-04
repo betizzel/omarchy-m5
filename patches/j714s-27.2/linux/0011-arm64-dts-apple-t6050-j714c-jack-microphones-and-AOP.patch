@@ -1,0 +1,152 @@
+From 7a0d77d86cecde82a1c04cafc09d61b99b9d05ba Mon Sep 17 00:00:00 2001
+From: XY55bqg6iAw8ttP <132220364+XY55bqg6iAw8ttP@users.noreply.github.com>
+Date: Thu, 26 Nov 2026 01:48:59 +0100
+Subject: [PATCH 11/15] arm64: dts: apple: t6050-j714c: jack, microphones and
+ AOP; speakers held off
+
+The J714c's AOP with its audio service, the microphone array, the CS42L84
+jack codec on i2c2 and a jack-only macaudio card, as on the J716s. The
+J714cAP 27.2 (26B123) ADT's audio is the J714sAP's: CS42L84 at i2c2 0x4b
+(reset AP pin 139, interrupt pin 134), the same AOP blocks and microphone
+array. No speaker protection has played on this board, so the card has
+no speaker link and the AOP audio service no "spkr" or "sense" channel;
+the six amps stay described and in shutdown (their SDZ supply is never
+enabled).
+
+Expose AP pins 134, 138 and 139. 138 is the Touch ID sensor's data-ready
+line: reserved, the sensor fell back to SPI polling ("no data-ready
+interrupt"); exposed, apple_sep reports interrupt-driven capture.
+
+Seen on one J714c (27.2 stub, macOS 27.3 b2 system firmware): the AOP
+boots, both cards come up (macaudio "MacBook Pro J714" with Headphones
+and Headset Microphone ports, aop_audio HPAI multichannel input), the
+CS42L84 answers (revision 36). Jack playback not listened to yet.
+
+Signed-off-by: XY55bqg6iAw8ttP <132220364+XY55bqg6iAw8ttP@users.noreply.github.com>
+---
+ arch/arm64/boot/dts/apple/t6050-j714c.dts | 90 +++++++++++++++++++++--
+ 1 file changed, 85 insertions(+), 5 deletions(-)
+
+diff --git a/arch/arm64/boot/dts/apple/t6050-j714c.dts b/arch/arm64/boot/dts/apple/t6050-j714c.dts
+index dc02ba110338..984243d7f3b6 100644
+--- a/arch/arm64/boot/dts/apple/t6050-j714c.dts
++++ b/arch/arm64/boot/dts/apple/t6050-j714c.dts
+@@ -155,8 +155,9 @@ &usb_drd3_dart_1 {
+  * 0 left woofer 1, 1 right woofer 1, 2 left woofer 2, 3 right woofer 2, 4 left tweeter,
+  * 5 right tweeter.
+  *
+- * There is no sound card yet: the AOP audio driver is not on this branch, and the jack codec
+- * (i2c2) is not described. The amps stay in shutdown until a stream asks for them.
++ * The sound card below has no speaker link and the AOP audio service no speaker DMA
++ * channel: no speaker protection has played on this board yet, so the amps stay in
++ * shutdown (their SDZ supply is never enabled).
+  */
+ / {
+ 	speaker_sdz: regulator-sn012776-sdz {
+@@ -207,17 +208,32 @@ speaker_left_tweet: codec@3a {
+ 	};
+ };
+ 
++/*
++ * The CS42L84 headphone codec (ADT /arm-io/i2c2/audio-codec-output, as on the J714s): its
++ * reset line is AP pin 139, driven high to run the codec, and its interrupt AP pin 134,
++ * level low.
++ */
+ &i2c2 {
+-	status = "disabled";
++	status = "okay";
++
++	jack_codec: codec@4b {
++		compatible = "cirrus,cs42l84";
++		reg = <0x4b>;
++		reset-gpios = <&pinctrl_ap 139 GPIO_ACTIVE_HIGH>;
++		interrupts-extended = <&pinctrl_ap 134 IRQ_TYPE_LEVEL_LOW>;
++		#sound-dai-cells = <0>;
++		sound-name-prefix = "Jack";
++	};
+ };
+ 
+ /*
+  * Only the pins a node here names are exposed, as on the J716c: pin 112's register
+  * takes an SError when read. 80 is PCIe port 0's PERST#, 106 the amps' fault interrupt and
+- * 107 their shutdown line.
++ * 107 their shutdown line, 134 and 139 the jack codec's interrupt and reset, 138 the Touch ID
++ * sensor's data-ready line.
+  */
+ &pinctrl_ap {
+-	gpio-reserved-ranges = <0 80>, <81 25>, <108 113>;
++	gpio-reserved-ranges = <0 80>, <81 25>, <108 26>, <135 3>, <140 81>;
+ };
+ 
+ /*
+@@ -612,3 +628,67 @@ mesa: fingerprint@0 {
+  * The node has no operating points of its own. The 14.2-inch panel is the J714s's.
+  */
+ #include "t6050-j714s-gpu-panel.dtsi"
++
++/*
++ * Sound, first stage, as on the J716s: the headphone jack and the microphone array through
++ * the AOP; the speakers stay off (see the amps above). The J714cAP 27.2 (26B123) ADT's audio
++ * is the J714sAP's.
++ */
++/ {
++	sound {
++		compatible = "apple,j714-macaudio", "apple,macaudio";
++		model = "MacBook Pro J714";
++		#address-cells = <1>;
++		#size-cells = <0>;
++
++		dai-link@0 {
++			reg = <0>;
++			link-name = "Headphone Jack";
++
++			cpu {
++				sound-dai = <&aop_audio 0>;
++			};
++
++			codec {
++				sound-dai = <&jack_codec>;
++			};
++		};
++	};
++};
++
++/* The AOP, booted through its setup port, with its sensor and audio services. */
++&aop_mbox {
++	status = "okay";
++};
++
++&aop_setup_mbox {
++	status = "okay";
++};
++
++&aop_dart {
++	status = "okay";
++};
++
++&aop {
++	status = "okay";
++};
++
++/*
++ * The jack on admac-base-ns TX2/RX2 and the microphone array (ADT audio-hp-mic, three
++ * microphones on leap-s RX0 through the proxy ADMAC), as on the J714s. No "spkr" or
++ * "sense" channel: the speaker stream cannot be opened.
++ */
++&admac_base_ns {
++	status = "okay";
++};
++
++&admac_ec_proxy {
++	status = "okay";
++};
++
++&aop_audio {
++	apple,chassis-name = "J714";
++	apple,machine-kind = "MacBook Pro";
++	dmas = <&admac_base_ns 4>, <&admac_base_ns 5>, <&admac_ec_proxy 1>;
++	dma-names = "cout", "cin", "hpai";
++};
+-- 
+2.56.1
+
