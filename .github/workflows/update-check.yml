@@ -17,6 +17,11 @@ on:
         description: Developer image release tag
         required: true
         default: j714s-developer-image-omarchy-j714s-9
+      enable:
+        description: Run tools/update-source/enable first (what the README tells owners to do once). Off tests an image install that never turned the repo on.
+        type: boolean
+        required: false
+        default: true
       preinstall:
         description: Release tags whose .pkg.tar.zst assets are installed with pacman -U first (space-separated; the manual steps owners are told to run, e.g. firmware-j714s16 for #34). Empty for a plain update.
         required: false
@@ -35,6 +40,8 @@ jobs:
       GH_TOKEN: ${{ github.token }}
       RELEASE: ${{ inputs.release }}
       PREINSTALL: ${{ inputs.preinstall }}
+      # Scheduled runs have no inputs: they test the README's path, with the repo turned on.
+      ENABLE: ${{ github.event_name == 'schedule' || inputs.enable }}
     steps:
       - name: Pick the image (scheduled runs take the newest developer image)
         run: |
@@ -88,6 +95,15 @@ jobs:
           sudo chroot /mnt/sys pacman-key --init
           sudo chroot /mnt/sys pacman-key --populate
 
+      - name: Turn on the [omarchy-m5] repo (tools/update-source/enable)
+        if: env.ENABLE == 'true'
+        run: |
+          set -euo pipefail
+          curl -fsSL "https://raw.githubusercontent.com/$GITHUB_REPOSITORY/$GITHUB_SHA/tools/update-source/enable" -o enable
+          sudo cp enable /mnt/sys/var/tmp/enable
+          sudo chroot /mnt/sys bash /var/tmp/enable
+          grep -nE '^\s*(IgnorePkg|\[)' /mnt/sys/etc/pacman.conf
+
       - name: Upgrade it (pacman -Syu)
         run: |
           set -uo pipefail
@@ -114,7 +130,7 @@ jobs:
           set -uo pipefail
           cd "$RUNNER_TEMP"
           {
-            echo "## Update check: $RELEASE"
+            echo "## Update check: $RELEASE (repo turned on: $ENABLE)"
             echo
             echo '```'
             grep -E '^pacman exit' upgrade.log || echo "pacman did not finish"
