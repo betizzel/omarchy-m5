@@ -1,0 +1,36 @@
+From 4096f80e4275273d6a0d164c694265cd5b1e424c Mon Sep 17 00:00:00 2001
+From: vlad <tulituvlad@gmail.com>
+Date: Thu, 3 Dec 2026 09:45:35 +0200
+Subject: [PATCH 18/18] arm64: dts: apple: t6050-j775c: add the ANE xl window
+
+The J775c board file defines its own ANE node instead of using the one
+in t6050-peripherals.dtsi, so it missed the "xl" window added there.
+Without it the driver cannot set up the second engine bridge. Add ADT
+/arm-io/ane0 reg[5] (32 MiB at 0x584000000) as "xl", the same window
+the shared node lists.
+
+Tested on J775c by satchlj: unet-320 p50 went from 2.5 ms to 0.82 ms.
+
+Signed-off-by: vlad <tulituvlad@gmail.com>
+---
+ arch/arm64/boot/dts/apple/t6050-j775c.dts | 4 ++--
+ 1 file changed, 2 insertions(+), 2 deletions(-)
+
+diff --git a/arch/arm64/boot/dts/apple/t6050-j775c.dts b/arch/arm64/boot/dts/apple/t6050-j775c.dts
+index 94916dd649cdd..9fb1f5fab7f38 100644
+--- a/arch/arm64/boot/dts/apple/t6050-j775c.dts
++++ b/arch/arm64/boot/dts/apple/t6050-j775c.dts
+@@ -3011,8 +3011,8 @@ power-controller@3c8 {
+ 		ane: ane@508000000 {
+ 			compatible = "apple,t6050-ane";
+ 			reg = <0x05 0x8000000 0x00 0x2000000>, <0x02 0x80900000 0x00 0x18000>,
+-				<0x02 0x80921590 0x00 0x34>;
+-			reg-names = "engine", "pmgr", "pwgate";
++				<0x02 0x80921590 0x00 0x34>, <0x05 0x84000000 0x00 0x2000000>;
++			reg-names = "engine", "pmgr", "pwgate", "xl";
+ 			interrupt-parent = <&aic>;
+ 			interrupts = <0x00 0x00 0x3ba 0x04>, <0x00 0x00 0x3c7 0x04>;
+ 			iommus = <&ane_dart0 0x00>, <&ane_dart1 0x00>, <&ane_dart2 0x00>;
+-- 
+2.56.1
+

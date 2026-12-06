@@ -1,0 +1,280 @@
+From c0b53e07a2ca6f1476f39b4a5c6c4a7e3a2c4412 Mon Sep 17 00:00:00 2001
+From: vlad <tulituvlad@gmail.com>
+Date: Wed, 2 Dec 2026 17:59:09 +0200
+Subject: [PATCH 16/18] accel/ane: h17: set up the T6050 engine bridges at
+ power-up
+
+T6050 leaves its engine bus bridges at their reset configuration, which
+holds MobileNetV1 on J714s at an EXECUTE p50 of 2.49 ms. With the 25
+words below it runs at 0.59 ms, outputs unchanged.
+
+There are two bridges: one in the engine window, as on T8142, and its
+counterpart in the "xl" window (ADT reg[5], 32 MiB), which the node does
+not describe yet. Add an optional "xl" window after the required ones:
+the probe accepts it on SoCs that give it a size, maps it, and writes its
+rows after the engine rows, inside the existing bridge step. A node
+without it gets no bridge writes, as today: leaving the xl rows out was
+slower than no setup at all (below).
+
+The target words are the ones the macOS 27.2 host power-up writes for
+ane-type 0x220. The rows follow the T8142 form: only the bits that change
+from the reset value (clear = R & ~W, set = W & ~R); the reset values
+read the same on 11 power-ups of a J714s.
+
+macOS writes 91 words to the two bridges. To find the ones to keep, a
+J714s test kernel wrote that sequence with one chosen part left out per
+power-up, then timed MobileNetV1 (3 runs, p50 of 20 EXECUTEs each; top-1
+4/4 in every run):
+
+  written                                            p50
+  all 91 words                                       0.59 ms
+  all but +0x0000..0x0034 of the engine bridge (14)  0.78 ms
+  all but +0x0000..0x0028 of the xl bridge (11)      3.75 ms
+  only those 25 words                                0.59 ms
+  only those 25, without the bit-31 writes           2.48 ms
+  nothing (no setup)                                 2.49 ms
+
+So only the 25 words of the first block of each bridge are kept. Four
+of them (engine +0x002c, +0x0034, xl +0x0020, +0x0028) set bit 31, which
+reads back 0 after the write; without those four writes the engine runs
+as if nothing were set up.
+
+Signed-off-by: vlad <tulituvlad@gmail.com>
+---
+ drivers/accel/ane/ane_fw_cold.c          | 53 +++++++++++++++++++---
+ drivers/accel/ane/ane_fw_platform.c      | 58 ++++++++++++++++++++++++
+ drivers/accel/ane/ane_fw_platform.h      |  7 +++
+ drivers/accel/ane/ane_fw_platform_test.c |  3 +-
+ 4 files changed, 112 insertions(+), 9 deletions(-)
+
+diff --git a/drivers/accel/ane/ane_fw_cold.c b/drivers/accel/ane/ane_fw_cold.c
+index abd8574683fce..fdcd54de56b3a 100644
+--- a/drivers/accel/ane/ane_fw_cold.c
++++ b/drivers/accel/ane/ane_fw_cold.c
+@@ -75,6 +75,8 @@ struct ane_fw_backend {
+ 	struct platform_device *pdev;
+ 	const struct ane_fw_platform *soc;
+ 	void __iomem *engine, *pmgr, *gate, *dart[ANE_FW_DARTS];
++	/* The optional "xl" window (soc->xl_reg_size), or NULL. */
++	void __iomem *xl;
+ 	/* Mapped register windows, for the MMIO trace hook. */
+ 	struct {
+ 		void __iomem *base;
+@@ -2291,18 +2293,33 @@ static int ane_fw_power(struct ane_fw_backend *b, bool raw_boot)
+ 	return ret;
+ }
+ 
+-static void ane_fw_apply_bridge_ops(struct ane_fw_backend *b)
++static void ane_fw_apply_bridge_table(struct ane_fw_backend *b, void __iomem *base,
++				      const struct ane_fw_bridge_op *ops, unsigned int count)
+ {
+ 	unsigned int i;
+ 
+-	for (i = 0; i < b->soc->bridge_op_count; i++) {
+-		const struct ane_fw_bridge_op *op = &b->soc->bridge_ops[i];
+-		void __iomem *reg = b->engine + op->offset;
++	for (i = 0; i < count; i++) {
++		void __iomem *reg = base + ops[i].offset;
+ 
+-		ane_wr32(b, ane_fw_bridge_op_apply(ane_rd32(b, reg), op), reg);
++		ane_wr32(b, ane_fw_bridge_op_apply(ane_rd32(b, reg), &ops[i]), reg);
+ 	}
+ }
+ 
++/*
++ * The engine window's rows, then the xl window's. A SoC with xl rows gets
++ * neither without the xl window: on T6050, leaving the xl rows out made
++ * MobileNetV1 slower than no bridge setup at all.
++ */
++static void ane_fw_apply_bridge_ops(struct ane_fw_backend *b)
++{
++	if (b->soc->xl_bridge_op_count && !b->xl)
++		return;
++	ane_fw_apply_bridge_table(b, b->engine, b->soc->bridge_ops, b->soc->bridge_op_count);
++	if (b->xl)
++		ane_fw_apply_bridge_table(b, b->xl, b->soc->xl_bridge_ops,
++					  b->soc->xl_bridge_op_count);
++}
++
+ /*
+  * ANE_SYS on, then the child power steps from the cold state, then (for a
+  * cold boot) the engine's reset values, CE, and any per-SoC engine bridge
+@@ -3260,6 +3277,8 @@ static void ane_fw_observer_free(struct ane_fw_backend *b)
+ 		free_irq(b->irq, b);
+ 	if (b->gate)
+ 		iounmap(b->gate);
++	if (b->xl)
++		iounmap(b->xl);
+ 	apple_clpc_ane_put(b->clpc);
+ 	put_device(&b->pdev->dev);
+ 	kfree(b);
+@@ -3288,7 +3307,7 @@ int ane_fw_staged_init(struct platform_device *pdev, const struct ane_fw_platfor
+ 	struct ane_fw_backend *b;
+ 	unsigned int i;
+ 	u32 dart_phandles[ANE_FW_DARTS];
+-	int ret = -EINVAL;
++	int ret = -EINVAL, regs;
+ 
+ 	if (ane_backend || !ane_fw_platform_staged(soc) || soc->dapf_count > ANE_FW_DAPF_MAX)
+ 		return -EOPNOTSUPP;
+@@ -3310,7 +3329,9 @@ int ane_fw_staged_init(struct platform_device *pdev, const struct ane_fw_platfor
+ 	mutex_init(&b->window_lock);
+ 	mutex_init(&b->lock);
+ 	INIT_LIST_HEAD(&b->mappings);
+-	if (of_property_count_strings(np, "reg-names") != soc->reg_count ||
++	/* The required windows, and on some SoCs an optional "xl" one after them. */
++	regs = of_property_count_strings(np, "reg-names");
++	if ((regs != soc->reg_count && !(soc->xl_reg_size && regs == soc->reg_count + 1)) ||
+ 	    of_irq_count(np) != soc->interrupt_count ||
+ 	    of_count_phandle_with_args(np, "power-domains", "#power-domain-cells") != 1)
+ 		goto fail;
+@@ -3324,6 +3345,17 @@ int ane_fw_staged_init(struct platform_device *pdev, const struct ane_fw_platfor
+ 		    strcmp(name, soc->reg_names[i]))
+ 			goto fail;
+ 	}
++	if (regs > soc->reg_count) {
++		struct resource res;
++		const char *name;
++
++		/* Exactly one reg entry per name: none past the "xl" one. */
++		if (of_address_to_resource(np, soc->reg_count, &res) ||
++		    resource_size(&res) != soc->xl_reg_size ||
++		    of_property_read_string_index(np, "reg-names", soc->reg_count, &name) ||
++		    strcmp(name, "xl") || !of_address_to_resource(np, regs, &res))
++			goto fail;
++	}
+ 	if (of_property_count_u64_elems(np, "apple,dapf-ranges") != soc->dapf_count * 2 ||
+ 	    of_property_read_u64_array(np, "apple,dapf-ranges", b->ranges, soc->dapf_count * 2))
+ 		goto fail;
+@@ -3371,6 +3403,13 @@ int ane_fw_staged_init(struct platform_device *pdev, const struct ane_fw_platfor
+ 		ret = ane_fw_window(b, 2, b->gate, np, 2);
+ 	if (ret)
+ 		goto fail;
++	if (regs > soc->reg_count) {
++		b->xl = of_iomap(np, soc->reg_count);
++		if (!b->xl) {
++			ret = -ENOMEM;
++			goto fail;
++		}
++	}
+ 	/*
+ 	 * The marker survives a kexec. Read PMGR (safe in any power state) and
+ 	 * start only if the ANE CPU and sub-block are still off, never in a
+diff --git a/drivers/accel/ane/ane_fw_platform.c b/drivers/accel/ane/ane_fw_platform.c
+index 996d6ed8046c8..e36cb6d13d81d 100644
+--- a/drivers/accel/ane/ane_fw_platform.c
++++ b/drivers/accel/ane/ane_fw_platform.c
+@@ -364,6 +364,59 @@ const struct ane_fw_platform ane_h17_platform = {
+ 	.text_pin = ane_h17_text_pin_26_6_2,
+ };
+ 
++/*
++ * T6050 engine bus-bridge setup, written after CE bring-up and before the
++ * ANE CPU is released on every power-up: 14 words at +0x0000..0x0034 of the
++ * engine window (ane_t6050_bridge_ops), then 11 at +0x0000..0x0028 of the
++ * "xl" window (ane_t6050_xl_bridge_ops). Left at their reset values, the
++ * engine runs MobileNetV1 about 4x slower on J714s (EXECUTE p50 2.49 ms,
++ * against 0.59 ms with these words; outputs identical).
++ *
++ * The target words are the ones the macOS 27.2 host power-up sequence
++ * writes there for ane-type 0x220. As for T8142, each entry holds only the
++ * bits that change from the reset value read on J714s (clear = R & ~W,
++ * set = W & ~R); the reset values read the same on 11 power-ups. Bit 31 of
++ * +0x002c and +0x0034 (engine) and of +0x0020 and +0x0028 (xl) reads back 0
++ * after the write.
++ *
++ * macOS writes 91 words to the two bridges. On J714s the full sequence
++ * was written with one part left out per power-up, and MobileNetV1 timed
++ * (3 runs, p50 of 20 EXECUTEs each): all 91 words 0.59 ms; only these 25,
++ * 0.59 ms, so the other 66 are left out. Without the 14 engine words
++ * 0.78 ms, without the 11 xl words 3.75 ms, and these 25 without the four
++ * bit-31 writes 2.48 ms, the same as no setup.
++ */
++static const struct ane_fw_bridge_op ane_t6050_bridge_ops[] = {
++	{ 0x0000, 0x00000000, 0x80000028 },
++	{ 0x0004, 0x00000000, 0x80280000 },
++	{ 0x0008, 0x00000000, 0x80280015 },
++	{ 0x000c, 0x00000000, 0x80280000 },
++	{ 0x0010, 0x00000000, 0x80280000 },
++	{ 0x0014, 0x00000000, 0x80280000 },
++	{ 0x0018, 0x00000000, 0x80000017 },
++	{ 0x001c, 0x00000000, 0x80000028 },
++	{ 0x0020, 0x00000000, 0x80280000 },
++	{ 0x0024, 0x00000000, 0x80280000 },
++	{ 0x0028, 0x00000000, 0x80280000 },
++	{ 0x002c, 0x00000000, 0x8000000f },
++	{ 0x0030, 0x00000000, 0x80000017 },
++	{ 0x0034, 0x00000008, 0x80000022 },
++};
++
++static const struct ane_fw_bridge_op ane_t6050_xl_bridge_ops[] = {
++	{ 0x0000, 0x00000000, 0x8000001c },
++	{ 0x0004, 0x00000000, 0x801c0000 },
++	{ 0x0008, 0x00000000, 0x801a0004 },
++	{ 0x000c, 0x00000000, 0x801c0000 },
++	{ 0x0010, 0x00000008, 0x80000013 },
++	{ 0x0014, 0x00000000, 0x8000001c },
++	{ 0x0018, 0x00000000, 0x801c0000 },
++	{ 0x001c, 0x00000000, 0x801c0000 },
++	{ 0x0020, 0x00000000, 0x80000003 },
++	{ 0x0024, 0x00000008, 0x80000013 },
++	{ 0x0028, 0x00000008, 0x80000016 },
++};
++
+ /*
+  * The M5 Pro and Max (J714s, J716c) ANE: the H17 engine and firmware protocol
+  * (ADT "ane,t8132exclave", ane-type 0x220), exclave-assigned and preloaded by
+@@ -373,6 +426,11 @@ const struct ane_fw_platform ane_h17_platform = {
+  * records. System sleep cycles the engine cold, as on T8140.
+  */
+ #define ANE_T6050_PLATFORM						\
++	.bridge_ops = ane_t6050_bridge_ops,				\
++	.bridge_op_count = ARRAY_SIZE(ane_t6050_bridge_ops),		\
++	.xl_bridge_ops = ane_t6050_xl_bridge_ops,			\
++	.xl_bridge_op_count = ARRAY_SIZE(ane_t6050_xl_bridge_ops),	\
++	.xl_reg_size = 0x2000000,					\
+ 	.soc = 0x6050,							\
+ 	.chip_family = 17,						\
+ 	.ane_type = 0x220,						\
+diff --git a/drivers/accel/ane/ane_fw_platform.h b/drivers/accel/ane/ane_fw_platform.h
+index 99720958c9190..96ddec5a46c82 100644
+--- a/drivers/accel/ane/ane_fw_platform.h
++++ b/drivers/accel/ane/ane_fw_platform.h
+@@ -50,6 +50,13 @@ struct ane_fw_platform {
+ 	/* Engine AXI2AF bridge register updates applied after CE bring-up at every power-up. */
+ 	const struct ane_fw_bridge_op *bridge_ops;
+ 	unsigned int bridge_op_count;
++	/*
++	 * The same for the optional "xl" window after the reg_count required
++	 * ones (T6050), applied after bridge_ops; xl_reg_size 0: no such window.
++	 */
++	const struct ane_fw_bridge_op *xl_bridge_ops;
++	unsigned int xl_bridge_op_count;
++	u32 xl_reg_size;
+ 	/* DART PARAMS3, the one DART register read before a table is chosen. */
+ 	u32 dart_params;
+ 	/* The DAPF bank: iommus entry that owns it, offset from its reg, size. */
+diff --git a/drivers/accel/ane/ane_fw_platform_test.c b/drivers/accel/ane/ane_fw_platform_test.c
+index a0644c7b4b219..fb37420941ad0 100644
+--- a/drivers/accel/ane/ane_fw_platform_test.c
++++ b/drivers/accel/ane/ane_fw_platform_test.c
+@@ -265,7 +265,7 @@ static void ane_t6050_builds_test(struct kunit *test)
+ /*
+  * T8142: both firmware builds carry the AXI2AF bridge register updates with
+  * aligned offsets inside the engine window, disjoint clear/set masks, and
+- * non-empty transitions; other H17 platforms stay untouched.
++ * non-empty transitions; the T8140 platform stays untouched.
+  */
+ static void ane_t8142_bridge_ops_test(struct kunit *test)
+ {
+@@ -276,7 +276,6 @@ static void ane_t8142_bridge_ops_test(struct kunit *test)
+ 	KUNIT_ASSERT_NOT_NULL(test, b27_2);
+ 	KUNIT_EXPECT_NULL(test, b27_2->next_build);
+ 	KUNIT_EXPECT_EQ(test, ane_h17_platform.bridge_op_count, 0U);
+-	KUNIT_EXPECT_EQ(test, ane_t6050_platform.bridge_op_count, 0U);
+ 	for (i = 0; i < ARRAY_SIZE(builds); i++) {
+ 		const struct ane_fw_platform *b = builds[i];
+ 
+-- 
+2.56.1
+
