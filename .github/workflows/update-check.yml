@@ -118,6 +118,16 @@ jobs:
           for p in $UNPIN; do sudo sed -i -E "/^IgnorePkg/ s/(=| )$p( |$)/\1\2/" /mnt/sys/etc/pacman.conf; done
           grep -n '^IgnorePkg' /mnt/sys/etc/pacman.conf
 
+      - name: Diagnose Omarchy's sudo-revoke hook (unpinned omarchy-settings only)
+        if: contains(env.UNPIN, 'omarchy-settings')
+        run: |
+          set -uo pipefail
+          sudo apt-get -qq install -y strace >/dev/null
+          ls -la /mnt/sys/run/lock /mnt/sys/etc/sudoers.d /mnt/sys/var/lib/omarchy 2>&1 | head -20
+          sudo strace -f -qq -e trace=execve,openat,flock,exit_group -e status=failed,successful -o "$RUNNER_TEMP/hook.trace" \
+            chroot /mnt/sys /usr/bin/omarchy-sudo-passwordless __package-removing; echo "hook exit: $?"
+          grep -vE 'ENOENT.*(locale|\.so|gconv)' "$RUNNER_TEMP/hook.trace" | grep -E 'execve|exit_group|= -1|flock' | tail -40
+
       - name: Upgrade it (pacman -Syu)
         run: |
           set -uo pipefail
