@@ -86,7 +86,7 @@ jobs:
           sudo mount -t proc proc /mnt/sys/proc
           sudo mount --rbind /sys /mnt/sys/sys
           sudo mount --rbind /dev /mnt/sys/dev
-          sudo mount -t tmpfs tmpfs /mnt/sys/run
+          sudo mount -t tmpfs -o mode=0755 tmpfs /mnt/sys/run   # root-only like a booted /run; Omarchy's sudo hook checks it
           sudo mkdir -p /mnt/sys/run/lock   # a booted system has it (systemd-tmpfiles); Omarchy's sudo hook locks there
           sudo rm -f /mnt/sys/etc/resolv.conf && sudo cp -L /etc/resolv.conf /mnt/sys/etc/resolv.conf
           grep -nE '^\s*(IgnorePkg|IgnoreGroup|\[)' /mnt/sys/etc/pacman.conf || true
@@ -121,7 +121,7 @@ jobs:
       - name: Diagnose Omarchy's sudo-revoke hook (unpinned omarchy-settings only)
         if: contains(env.UNPIN, 'omarchy-settings')
         run: |
-          set -uo pipefail
+          set +e
           sudo apt-get -qq install -y strace >/dev/null
           ls -la /mnt/sys/run/lock /mnt/sys/etc/sudoers.d /mnt/sys/var/lib/omarchy 2>&1 | head -20
           sudo strace -f -qq -e trace=execve,openat,flock,exit_group -e status=failed,successful -o "$RUNNER_TEMP/hook.trace" \
