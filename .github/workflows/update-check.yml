@@ -22,6 +22,10 @@ on:
         type: boolean
         required: false
         default: true
+      unpin:
+        description: Package names to take out of IgnorePkg before the upgrade (space-separated), to try a held-back package such as omarchy omarchy-settings. Empty keeps every pin.
+        required: false
+        default: ''
       preinstall:
         description: Release tags whose .pkg.tar.zst assets are installed with pacman -U first (space-separated; the manual steps owners are told to run, e.g. firmware-j714s16 for #34). Empty for a plain update.
         required: false
@@ -40,6 +44,7 @@ jobs:
       GH_TOKEN: ${{ github.token }}
       RELEASE: ${{ inputs.release }}
       PREINSTALL: ${{ inputs.preinstall }}
+      UNPIN: ${{ inputs.unpin }}
       # Scheduled runs have no inputs: they test the README's path, with the repo turned on.
       ENABLE: ${{ github.event_name == 'schedule' || inputs.enable }}
     steps:
@@ -105,6 +110,13 @@ jobs:
           sudo env -u SUDO_USER chroot /mnt/sys bash /var/tmp/enable
           grep -nE '^\s*(IgnorePkg|\[)' /mnt/sys/etc/pacman.conf
 
+      - name: Take the asked-for packages out of IgnorePkg
+        if: env.UNPIN != ''
+        run: |
+          set -euo pipefail
+          for p in $UNPIN; do sudo sed -i -E "/^IgnorePkg/ s/(=| )$p( |$)/\1\2/" /mnt/sys/etc/pacman.conf; done
+          grep -n '^IgnorePkg' /mnt/sys/etc/pacman.conf
+
       - name: Upgrade it (pacman -Syu)
         run: |
           set -uo pipefail
@@ -131,7 +143,7 @@ jobs:
           set -uo pipefail
           cd "$RUNNER_TEMP"
           {
-            echo "## Update check: $RELEASE (repo turned on: $ENABLE)"
+            echo "## Update check: $RELEASE (repo turned on: $ENABLE, unpinned: ${UNPIN:-none})"
             echo
             echo '```'
             grep -E '^pacman exit' upgrade.log || echo "pacman did not finish"
@@ -142,6 +154,8 @@ jobs:
                      speakerguardd speakerguardd-v2 aurora-speaker-upgrade aurora-sep libfprint-aurora; do
               printf '  %-26s %-40s %s\n' "$p" "$(grep "^$p " before.txt | cut -d' ' -f2 || true)" "$(grep "^$p " after.txt | cut -d' ' -f2 || echo '(absent)')"
             done
+            echo
+            echo "login manager: $(sudo chroot /mnt/sys systemctl get-default 2>/dev/null); enabled: $(sudo chroot /mnt/sys systemctl list-unit-files --state=enabled --no-legend 2>/dev/null | grep -oE '^(sddm|greetd|gdm|ly|uwsm)[^ ]*' | tr '\n' ' ')"
             echo
             echo "first-boot keyring setup found in: $(tr "\n" " " < keyring-units.txt 2>/dev/null)"
             echo
