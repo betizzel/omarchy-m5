@@ -1,7 +1,7 @@
-# hyprland-m5: Omarchy's Hyprland 0.57.2-7 for the M5 Pro MacBook's DCP display.
+# hyprland-m5: Omarchy's Hyprland 0.57.2-17 for the M5 Pro MacBook's DCP display.
 #
-# Gathered. The recipe is omacom/omarchy-pkgs pkgbuilds/hyprland 0.57.2-7 (167f408d, its four patches kept;
-# pkgrel 5 here = their rebuild against hyprgraphics 0.7.0 and the held-pointer patch, #3604)
+# Gathered. The recipe is omacom/omarchy-pkgs pkgbuilds/hyprland 0.57.2-17 (f77e2af5, its eight patches kept;
+# pkgrel 6 here = rebuild against hyprgraphics 0.8.0 / libhyprgraphics.so=7 and titlebars 0.7.4-6, #43)
 # built as hyprland-m5 with three more patches:
 #  0001 rolotrealanis98's direct-scanout failed-candidate latch (m5pro-linux contrib/validated/
 #       desktop/hyprland, 46d3b2e): a fullscreen client the DCP cannot scan out was re-tested every
@@ -21,14 +21,14 @@
 pkgname=hyprland-m5
 pkgver=0.57.2
 # Above Arch's 0.57.2-1, so an x86_64 machine that took Arch's build moves to this one
-pkgrel=5
-pkgdesc='Hyprland for the M5 Pro MacBook DCP (Omarchy 0.57.2-7 + direct-scanout latch + alpha-only primary planes + EDID primaries guard)'
+pkgrel=6
+pkgdesc='Hyprland for the M5 Pro MacBook DCP (Omarchy 0.57.2-17 + direct-scanout latch + alpha-only primary planes + EDID primaries guard)'
 # Built for x86_64 too, so PCs get the patches below and move with the titlebars plugin: see README.md
 arch=(x86_64 aarch64)
 url="https://github.com/hyprwm/Hyprland"
 license=(BSD-3-Clause)
 depends=(cairo # libcairo.so
-         aquamarine
+         'aquamarine>=0.16.0-1.2' # IOutput::showsAdoptedPicture, for the startup hold
          libgcc # libgcc_s.so
          'libstdc++' # libstdc++.so
          glibc # libc.so libm.so
@@ -91,6 +91,10 @@ source=("$_archive.tar.gz::$url/releases/download/v$pkgver/source-v$pkgver.tar.g
         wl-output-global-grace.patch
         monitor-rule-vrr.patch
         held-pointer-without-keyboard-focus.patch
+        hypr-monitor-added-zoom.patch
+        hypr-startup-hold.patch
+        hypr-startup-cursor.patch
+        modeless-monitor-blur-refresh.patch
         0001-direct-scanout-latch-failed-candidate.patch
         0002-output-support-alpha-only-scanout.patch
         0003-output-treat-degenerate-edid-primaries-as-missing.patch)
@@ -99,6 +103,10 @@ sha256sums=('34dbec0738ab88c8228caf89385662688ab1601ea58fbe5c60a6b6ab383db46d'
             '8fa0f57dc1b3246ab4e30ae81419150f4af7767fb31e739e36c824c6d99fab73'
             'c14fb0ec02d97100bcfa4e5c8daaf524972fa5c665e04960619744ba01c73c39'
             '87b9af2452d79ff23c88864dabab962ac361dda8c8e18a2c3bf5289e19cbe9b0'
+            '8dde72284cdddfc7937f1eda9e3fd1c6e1b1392f953ae65ccacee4e3ad43646c'
+            'f1fc3883d8e59acb64439a31c08349915373a6ec890584f872a48bcb6a975e9d'
+            '753ff50093b7f67e28791d38fdc288d9def18c5db33af3b9a5b0eb5bd768ebd0'
+            '7ebff4c4e62f37af181d4bf6397e28b2eeca77ab1cc620af3a466a969f859621'
             'a919446a8fe92d4c251c5310ee2f1a6c567136e8b4d450d1fac08526e552b849'
             '5fcd37fc0193223d10d309441f87acd82552fb497d5d9fc7f34f874a40bfdd42'
             '2b04efbf7957c45cb23cc3df56e2228e26465eddf99f07b01db0d133686bb850')
@@ -116,6 +124,16 @@ prepare() {
 	# A pressed surface lost the pointer once it left the surface whenever nothing
 	# held keyboard focus, so a drag from a layer over an empty workspace died
 	patch -Np1 --fuzz=0 -i "$srcdir/held-pointer-without-keyboard-focus.patch"
+	# With the monitorAdded zoom-in disabled, a new monitor still drew 5 frames magnified
+	patch -Np1 --fuzz=0 -i "$srcdir/hypr-monitor-added-zoom.patch"
+	# With misc:startup_hold_layer, a monitor keeps the picture aquamarine adopted (the boot splash's
+	# last frame) until that layer is up and opaque on it
+	patch -Np1 --fuzz=0 -i "$srcdir/hypr-startup-hold.patch"
+	# With cursor:hide_at_startup, no cursor shows from startup until the client under the pointer
+	# sets one or the pointer moves, so none appears over that held picture
+	patch -Np1 --fuzz=0 -i "$srcdir/hypr-startup-cursor.patch"
+	# A blur refresh aborted on a monitor with no mode yet, such as one reconnecting on wake
+	patch -Np1 --fuzz=0 -i "$srcdir/modeless-monitor-blur-refresh.patch"
 	# M5 DCP: rolotrealanis98's direct-scanout latch, then pick an alpha format first
 	patch -Np1 --fuzz=0 -i "$srcdir/0001-direct-scanout-latch-failed-candidate.patch"
 	patch -Np1 -i "$srcdir/0002-output-support-alpha-only-scanout.patch"
