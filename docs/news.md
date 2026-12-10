@@ -2,6 +2,15 @@
 
 Newest first. The full work notes are in [work/](work/).
 
+**2026-12-10, through `omarchy update`:** **`omarchy update` works again.** Since upstream's `hyprgraphics 0.8.0`
+(2026-12-07) the update stopped with "breaks dependency 'libhyprgraphics.so=6-64' required by hyprland-m5"
+([#43](https://github.com/betizzel/omarchy-m5/issues/43)); nothing was changed. **hyprland-m5 0.57.2-6** is
+rebuilt for it on upstream's Hyprland 0.57.2-17 with its four newer patches (allanclempe,
+[#44](https://github.com/betizzel/omarchy-m5/pull/44)). **Firmware j714s16-6** gives Omarchy 4.6's new login screen
+(greetd) the M5 display settings, which it did not get from the session's environment generator (allanclempe,
+[#45](https://github.com/betizzel/omarchy-m5/pull/45)). Installed on our J714s with Omarchy 4.6.1: no failed units.
+Owners who turned the repo on get Omarchy 4.6 once its pin is lifted; for now `bash enable` still holds Omarchy at 4.5.
+
 **2026-12-04:** **Image 11 installs that never ran `bash enable` can't update.** The image pins our firmware package
 at j714s16-4 until the repo is turned on, so since upstream's `alsa-ucm-conf-aurora 10.aurora4` (2026-12-02) `omarchy
 update` stops with "conflicting files" on the J714 UCM profiles. Run `bash enable`, then `omarchy update` ([Get
