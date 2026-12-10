@@ -26,13 +26,19 @@ the M5 Pro. The new run unpins them and installs the GPU build (e705eca833f).
 opens the Secure Enclave's storage writable ([#39](https://github.com/betizzel/omarchy-m5/issues/39)). If Touch ID
 is already set up, your opt-in file in `/etc/modprobe.d/` stays in charge and nothing changes.
 
+**Turned it on before 2026-12-10?** Run `bash enable` once more to get Omarchy 4.6. The images pin `omarchy` and
+`omarchy-settings` at 4.5, and the older script kept that pin. 4.6 replaces the SDDM login screen with greetd; it
+needs firmware j714s16-6 for the M5 display settings on that screen, and `omarchy update` installs both together.
+Run on our J714s on 2026-12-10, and on image 11 in update-check.
+
 What `enable` does, and why it's safe:
 
 - It downloads the repository key and refuses it unless the fingerprint is
   `E86FAF980FDC450871B7EA99FCA533429F69AE22`. Then it adds the key to pacman's keyring and signs it locally.
 - It writes `/etc/pacman.d/omarchy-m5.conf` (`SigLevel = Required`) and includes it **above `[omarchy]`**.
   pacman takes a package from the first repository that has it, so omacom's builds of these packages
-  can't replace ours. That's why they leave `IgnorePkg`; every other pin stays.
+  can't replace ours. That's why they leave `IgnorePkg`. It also lifts the pins on `omarchy` and `omarchy-settings`
+  (Omarchy 4.6); every other pin stays.
 - It installs itself as an Omarchy `pre-refresh-pacman` hook. `omarchy refresh pacman` rewrites
   `/etc/pacman.conf`, and the hook puts the repository line and the pins back.
 

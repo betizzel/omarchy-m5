@@ -27,8 +27,11 @@ SNIPPET=/etc/pacman.d/omarchy-m5.conf
 CONF=/etc/pacman.conf
 MARKER="Include = $SNIPPET"
 SERVED=(linux-aurora omarchy-aurora-firmware m1n1-aurora hyprland-m5 mesa-aurora vulkan-aurora aurora-sep)
-# The image's other pins (release 10's pacman.conf minus SERVED).
-PINNED=(aurora-speaker-upgrade libfprint-aurora omarchy omarchy-mac omarchy-mac-boot omarchy-settings speakerguardd-v2 uboot-aurora)
+# The image's other pins (release 10's pacman.conf minus SERVED and RELEASED).
+PINNED=(aurora-speaker-upgrade libfprint-aurora omarchy-mac omarchy-mac-boot speakerguardd-v2 uboot-aurora)
+# Pins the images carry that are lifted once their new versions ran on a J714s: Omarchy 4.6
+# (greetd login screen) on 2026-12-10, with firmware j714s16-6 and hyprland-m5 0.57.2-6.
+RELEASED=(omarchy omarchy-settings)
 
 if [[ $EUID -eq 0 ]]; then SUDO=(); user=${SUDO_USER:-root}; else SUDO=(sudo); user=$USER; fi
 home=$(getent passwd "$user" | cut -d: -f6)
@@ -44,10 +47,11 @@ fix_conf() {
   else
     cat "$CONF" >"$tmp"
   fi
-  # IgnorePkg: what is there plus PINNED, minus SERVED, on one line under [options].
+  # IgnorePkg: what is there plus PINNED, minus SERVED and RELEASED, on one line under [options].
   current=$(sed -n 's/^IgnorePkg[[:space:]]*=//p' "$tmp" | tr -s ' \t' '\n\n' | sed '/^$/d')
   for word in $current "${PINNED[@]}"; do
     [[ " ${SERVED[*]} " == *" $word "* ]] && continue
+    [[ " ${RELEASED[*]} " == *" $word "* ]] && continue
     [[ " ${keep[*]} " == *" $word "* ]] && continue
     keep+=("$word")
   done
