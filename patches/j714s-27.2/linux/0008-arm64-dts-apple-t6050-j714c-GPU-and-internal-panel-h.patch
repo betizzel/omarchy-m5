@@ -1,7 +1,7 @@
-From 05cbc42bc302d11e51c4551f939924ada6f648e8 Mon Sep 17 00:00:00 2001
+From e2368d4df440a67b37715e68788e05a6e94d37f7 Mon Sep 17 00:00:00 2001
 From: XY55bqg6iAw8ttP <132220364+XY55bqg6iAw8ttP@users.noreply.github.com>
 Date: Thu, 26 Nov 2026 00:57:01 +0100
-Subject: [PATCH 10/15] arm64: dts: apple: t6050-j714c: GPU and internal panel
+Subject: [PATCH 08/11] arm64: dts: apple: t6050-j714c: GPU and internal panel
  hand-off
 
 The J714c had only the generic peripherals GPU node ("apple,agx-t6050",
@@ -22,12 +22,12 @@ Signed-off-by: XY55bqg6iAw8ttP <132220364+XY55bqg6iAw8ttP@users.noreply.github.c
  1 file changed, 8 insertions(+)
 
 diff --git a/arch/arm64/boot/dts/apple/t6050-j714c.dts b/arch/arm64/boot/dts/apple/t6050-j714c.dts
-index 588761ad75a3..dc02ba110338 100644
+index 8db84234b747..053b2bccdbb8 100644
 --- a/arch/arm64/boot/dts/apple/t6050-j714c.dts
 +++ b/arch/arm64/boot/dts/apple/t6050-j714c.dts
-@@ -604,3 +604,11 @@ mesa: fingerprint@0 {
- 		firmware-name = "apple/mesacal-j714c.bin", "apple/msrk-j714c.bin";
- 	};
+@@ -554,3 +554,11 @@ &clpc {
+ &aop_accel {
+ 	label = "accel-base";
  };
 +
 +/*

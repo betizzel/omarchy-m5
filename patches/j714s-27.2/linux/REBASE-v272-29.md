@@ -1,5 +1,16 @@
 # linux-aurora r29 rebase: v272-28's 16 patches onto current upstream, plus #4286
 
+> 2026-12-06: re-pinned again, on main adfbed8fafe058d3e4fd9a11f95ab2f98e9c76d3 (1680 commits after
+> 03e250c8). The series is now 11 patches. The table and checks below describe the first pin;
+> the "Re-pin on adfbed8f" section at the end has the decisions for this one. Tree: ush
+> ~/m5/work/k29-git HEAD 8b458d18d93a (tag r29a is the first pin's head).
+> - Dropped as upstream:
+>   - 0014-0015, #4286: its commits 9e8fe6433743 and 46232f7d211f are on main (merge 9747d281ca7d).
+>   - 0008, J716s jack: replaced by upstream's J716s audio, 29b2af51f442.
+>   - 0009, J714c Touch ID: replaced by dbbdb58d3148.
+> - #3964 (T6050 ANE engine bridges, merge 66622e235e62) comes with the base. The J714s DTB's
+>   neural-processor node has reg-names "engine", "pmgr", "pwgate", "xl".
+
 - Old base: aurora-silicon/linux b32acf0b7844 (v272-28) + 16 patches (this directory at v272-28)
 - New base: main 03e250c8a1d37a4ff404cec6e448f6e1122261fe (2107 commits later)
 - Tree: ush ~/m5/work/k29-git (worktree of ~/m5/work/linux), HEAD eb69ac0a1f95
@@ -112,3 +123,57 @@ Ported commits keep the original author, date and message. Each adapted one has 
   question is gone (old 0004 was dropped at v272-28).
 - Tooling note: rerere is enabled in ~/m5/work/linux. It reused v272-28's resolution for 0003's
   j714s.dts conflict (checked: the same order as the v272-28 tree).
+
+## Re-pin on adfbed8f (2026-12-06)
+
+- Old base: 03e250c8 + the 15 patches above (tag r29a, eb69ac0a1f95)
+- New base: main adfbed8fafe058d3e4fd9a11f95ab2f98e9c76d3 (1680 commits later)
+- Series: 0001..0011, written with `git format-patch adfbed8f`. rerere was off for this pass.
+
+| First pin | Decision | New | Evidence |
+| --- | --- | --- | --- |
+| 0001 adaptive sync param name | (c) ported clean | 0001 | Upstream still sends a bare `15` at both fw27 sites |
+| 0002 fw 27.3 full IOMFB table | (c) ported clean, see Unsure | 0002 | No upstream change to the 27.3 table or swap. New upstream opaque-X code (fa3415c1ea3b) sends A352 0x4f only where the build's table names A352. Upstream's 27.3 table does not; ours does |
+| 0003 J714s HDMI DT | (c) ported, context only | 0003 | The include now sits after &aop_audio, before upstream's new &aop_accel and Stockholm NFC nodes. The camera indicator moved into t6050-isp.dtsi (8a55a4873924). t6050-atc3-hdmi.dtsi now takes the engine and crossbar state from the board (d6990964e103, the J716s on dcpext1). The J714s still does not include it |
+| 0004 HDMI: complete flips locally while connecting | (c) ported clean, see Unsure | 0004 | Upstream extended the held-unplug path again (1ec5949923ba: standby displays, plus accd656c6400, 31d7899c9807, e5d091ebc881). It still holds unplug reports and does not complete swallowed presents |
+| 0005 HDMI: set the output up again after sleep | (c) ported clean | 0005 | dcp_platform_resume() is still `external_native` only upstream. The new T6050 runtime idle-off (7bf81725acc2) skips DCPs with a fixed PHY or an HDMI HPD GPIO, so dcpext3 is not idled |
+| 0006 centauri WPA/WPA2 mixed (TKIP group) | (c) ported, adapted | 0006 | Upstream reworked wifi_connect(): refusals go through validate_done (roam teardown, dev may be NULL; 57426dbd0bb9). The group check takes the new form, and the SAE-with-TKIP refusal now uses the same exit. Still no TKIP upstream. "[r29 port: ...]" line extended |
+| 0007 J716s front camera | (c) ported, context only | 0007 | The &isp0 override is appended after upstream's new J716s tail. t6050-isp.dtsi gained apple,center-stage and the camera indicator; the isp0 reg and reg-names are unchanged |
+| 0008 J716s jack, mics, AOP; speakers held off | (b) superseded, see Unsure | - | Upstream 29b2af51f442 brings up J716s audio as on the J716c: jack, mics, AOP and the six amps with a speaker dai-link. apple,j716-macaudio maps to macaudio_j716_cfg, which has spk_v2_only: speakers only behind the v2 Speaker Protection lease |
+| 0009 J714c SEP and Touch ID | (a) upstream | - | dbbdb58d3148 includes the shared t6050-touchid.dtsi with the same j714c factory files and frees AP pin 138 |
+| 0010 J714c GPU + panel hand-off | (c) ported clean | 0008 | Not upstream |
+| 0011 J714c jack, mics, AOP; speakers held off | (c) ported, context only | 0009 | Our pinctrl_ap ranges replace upstream's Touch ID split. They also free 134, 138 and 139 |
+| 0012 J714c described as the J714s | (c) regenerated, adapted | 0010 | The first pin's file plus the J714s's upstream changes since 03e250c8: shared kbd-backlight and magsafe dtsi; the ANE now in t6050-peripherals.dtsi, so t6050-j714s-ane.dtsi is gone; the camera indicator in t6050-isp.dtsi; the aop_accel label. Not taken: the J714s busy CPU floor (measured on the J714s) and the Stockholm NFC node (not in upstream J714c). "[r29 port: ...]" line replaced |
+| 0013 J714s LSTX pin back | (c) ported clean | 0011 | Not upstream |
+| 0014-0015 #4286 | (a) upstream | - | 9e8fe6433743 and 46232f7d211f are on main (merge 9747d281ca7d). The J714s DTB has `apple,cpu-busy-floor = <6 2>` from upstream |
+
+Totals: 15 -> 11. Dropped: 0008 (superseded), and 0009, 0014 and 0015 (upstream).
+
+### Checks (re-pin)
+
+- Combined patch: applies to the adfbed8f GitHub tarball with `patch -Np1 -F0`. All 15 touched
+  files match the git tree.
+- DTBs: all 11 t6050 DTBs build at HEAD with no dtc warnings.
+- Series effect, compared with the first pin (flattened DTBs, as above):
+  - J714s: the same, minus the busy CPU floor, which now comes from upstream.
+  - J716s: only the &isp0 override remains.
+  - J714c: ANE, Touch ID and the camera indicator are now upstream on the J714c too. The rest
+    of the effect is unchanged.
+  - Every remaining difference is phandle renumbering.
+- C objects: drivers/gpu/drm/apple/ (69 objects) and centauri t6050, aurora_defconfig +
+  COMPILE_TEST, RUST off, LLVM=1. No errors or warnings.
+- Config: olddefconfig adds one more new symbol at its default (APPLE_TOUCHID_BUSY=y). DRM_ACCEL_ANE
+  and NFC_APPLE_STOCKHOLM are already m. validate-config.py passes. config and
+  j714s-required.config are unchanged.
+
+### Unsure (re-pin)
+
+- **0008 dropped**: v272-28/29 kept the J716s speakers off in the DT. Upstream now describes the
+  speaker link, and the speakers are gated only by macaudio's v2 Speaker Protection lease. The J716s
+  is not the J714s, and this package's speakersafetyd hold is the J714s's.
+- **New 0002**: with our full 27.3 table, a firmware 27.3 panel whose primary blends X as alpha
+  (xrgb_x_alpha) now gets the A352 0x4f opaque-X property. Upstream measured 0x4f as the right id
+  on 27.3 (K114c, linux#1878). The flag is set for the T8142 and T6041 alpha-only primaries, so it is
+  likely inert on the J716s; not checked.
+- New 0003-0005: as in the first pin. Upstream's held-unplug path now also covers displays in
+  standby, beside 0004's local flip completion. Untested together.

@@ -1,7 +1,7 @@
-From 2c4fb64eab1d0104f428955d195923392f86c81c Mon Sep 17 00:00:00 2001
+From 7f7363a7c333abfddb64c4a40da473c0188f5ec5 Mon Sep 17 00:00:00 2001
 From: Rolando Trevino <rolotrealanis@gmail.com>
 Date: Sat, 7 Nov 2026 15:41:37 -0500
-Subject: [PATCH 01/15] drm/apple: Name the firmware 27 adaptive sync parameter
+Subject: [PATCH 01/11] drm/apple: Name the firmware 27 adaptive sync parameter
 
 The firmware 27 template instance sends adaptive sync as a bare 15,
 where every other instance sends IOMFBPARAM_ADAPTIVE_SYNC (14). The DCP
@@ -26,7 +26,7 @@ Signed-off-by: Rolando Trevino <rolotrealanis@gmail.com>
  2 files changed, 9 insertions(+), 2 deletions(-)
 
 diff --git a/drivers/gpu/drm/apple/iomfb.h b/drivers/gpu/drm/apple/iomfb.h
-index e6356c62c409..ac31fc7c21d2 100644
+index dc07ee959c5c..19d34b05115d 100644
 --- a/drivers/gpu/drm/apple/iomfb.h
 +++ b/drivers/gpu/drm/apple/iomfb.h
 @@ -57,6 +57,13 @@ enum dcpep_type {
@@ -44,10 +44,10 @@ index e6356c62c409..ac31fc7c21d2 100644
  
  #define IOMFB_MESSAGE_TYPE	GENMASK_ULL( 3,  0)
 diff --git a/drivers/gpu/drm/apple/iomfb_template.c b/drivers/gpu/drm/apple/iomfb_template.c
-index d073f252f89a..810791129ec3 100644
+index ef44b613aa79..eb26381c1d95 100644
 --- a/drivers/gpu/drm/apple/iomfb_template.c
 +++ b/drivers/gpu/drm/apple/iomfb_template.c
-@@ -2673,7 +2673,7 @@ static void dcp_on_set_parameter(struct apple_dcp *dcp, void *out, void *cookie)
+@@ -2691,7 +2691,7 @@ static void dcp_on_set_parameter(struct apple_dcp *dcp, void *out, void *cookie)
  	struct dcp_set_parameter_dcp param = {
  		.param =
  #if (DCP_FW_H17(DCP_FW_VER) && DCP_FW_VER >= DCP_FW_VERSION(27, 0, 0))
@@ -56,7 +56,7 @@ index d073f252f89a..810791129ec3 100644
  #else
  		IOMFBPARAM_ADAPTIVE_SYNC,
  #endif
-@@ -4452,7 +4452,7 @@ static void dcp_set_adaptive_sync(struct apple_dcp *dcp, u32 min_vrr,
+@@ -4507,7 +4507,7 @@ static void dcp_set_adaptive_sync(struct apple_dcp *dcp, u32 min_vrr,
  	struct dcp_set_parameter_dcp param = {
  		.param =
  #if (DCP_FW_H17(DCP_FW_VER) && DCP_FW_VER >= DCP_FW_VERSION(27, 0, 0))
@@ -68,10 +68,10 @@ index d073f252f89a..810791129ec3 100644
 -- 
 2.56.1
 
-From c2fefb23899e95ee9c2816d79d3a67525f24b2ae Mon Sep 17 00:00:00 2001
+From 63b4d00a99dfba4d08e4f0b4333a23bc00afa957 Mon Sep 17 00:00:00 2001
 From: Rolando Trevino <rolotrealanis@gmail.com>
 Date: Thu, 12 Nov 2026 08:13:48 -0500
-Subject: [PATCH 02/15] drm/apple: firmware 27.3: the full IOMFB method table
+Subject: [PATCH 02/11] drm/apple: firmware 27.3: the full IOMFB method table
  and the 27.3 swap record (J716s daily)
 
 Private to the J716s daily: the IDs beyond the 20 traced ones and the 27.3 swap layout were
@@ -90,10 +90,10 @@ Claude-Session: https://claude.ai/code/session_01BV6NpkesyT31Ta49VjQELY
  5 files changed, 154 insertions(+), 42 deletions(-)
 
 diff --git a/drivers/gpu/drm/apple/dcp-internal.h b/drivers/gpu/drm/apple/dcp-internal.h
-index 81cf7a5545e3..69b840a87523 100644
+index 6ff9d17dca2a..7cf2474043f6 100644
 --- a/drivers/gpu/drm/apple/dcp-internal.h
 +++ b/drivers/gpu/drm/apple/dcp-internal.h
-@@ -908,6 +908,8 @@ struct apple_dcp {
+@@ -946,6 +946,8 @@ struct apple_dcp {
  	bool v27_a407;
  	struct dcp_swap_submit_req_v27_a407 present_v27_a407;
  	struct dcp_swap_submit_req_v27_a407 peer_present_v27_a407;
@@ -136,7 +136,7 @@ index eb5e11c6868e..1433b0176170 100644
  	if (READ_ONCE(peer->crashed))
  		dcp_peer_swap_error(owner, "peer publication", -EIO);
 diff --git a/drivers/gpu/drm/apple/iomfb_template.c b/drivers/gpu/drm/apple/iomfb_template.c
-index 810791129ec3..738474a598a0 100644
+index eb26381c1d95..a55f26705894 100644
 --- a/drivers/gpu/drm/apple/iomfb_template.c
 +++ b/drivers/gpu/drm/apple/iomfb_template.c
 @@ -425,6 +425,11 @@ static void dcp_swap_submit(struct apple_dcp *dcp, bool oob,
@@ -186,7 +186,7 @@ index 810791129ec3..738474a598a0 100644
  }
  #else
 diff --git a/drivers/gpu/drm/apple/iomfb_v27.c b/drivers/gpu/drm/apple/iomfb_v27.c
-index f9807c9bf2fb..d660ae226d3d 100644
+index 88fd62830ad5..0285c068b9c9 100644
 --- a/drivers/gpu/drm/apple/iomfb_v27.c
 +++ b/drivers/gpu/drm/apple/iomfb_v27.c
 @@ -265,37 +265,58 @@ static const struct dcp_method_entry dcp_methods_27_2[dcpep_num_methods] = {
@@ -277,7 +277,7 @@ index f9807c9bf2fb..d660ae226d3d 100644
  };
  
  const struct dcp_method_entry *iomfb_v27_methods(const char *compat)
-@@ -435,6 +456,47 @@ const char *iomfb_v27_missing_method(const struct dcp_method_entry *methods,
+@@ -478,6 +499,47 @@ const char *iomfb_v27_missing_method(const struct dcp_method_entry *methods,
  	return first;
  }
  
@@ -384,10 +384,10 @@ index 383d345c33ea..f73eeb2941a0 100644
 -- 
 2.56.1
 
-From f640ef2d93859b3f5eadba1e4ca178ccf47e6045 Mon Sep 17 00:00:00 2001
+From aac6b56517e100a8ca8b27ae085bae2cd574dba5 Mon Sep 17 00:00:00 2001
 From: FatBoy721 <203330788+FatBoy721@users.noreply.github.com>
 Date: Fri, 13 Nov 2026 13:30:00 -0500
-Subject: [PATCH 03/15] arm64: dts: apple: t6050-j714s: Describe the HDMI port
+Subject: [PATCH 03/11] arm64: dts: apple: t6050-j714s: Describe the HDMI port
 
 The J714s HDMI port: dcpext3 -> the atc3 display crossbar -> ATC3 as a fixed
 four-lane DP PHY (the J714sAP ADT has no usb-drd3) -> the on-board DP-to-HDMI
@@ -529,26 +529,26 @@ index 000000000000..7677e05b0d6f
 +	/delete-property/ resets;
 +};
 diff --git a/arch/arm64/boot/dts/apple/t6050-j714s.dts b/arch/arm64/boot/dts/apple/t6050-j714s.dts
-index 9deba478ffa7..6bce00b21b84 100644
+index 1b35a823c47c..6ae8aad8d4f2 100644
 --- a/arch/arm64/boot/dts/apple/t6050-j714s.dts
 +++ b/arch/arm64/boot/dts/apple/t6050-j714s.dts
-@@ -826,6 +826,9 @@ &aop_audio {
+@@ -800,6 +800,9 @@ &aop_audio {
  	dma-names = "cout", "cin", "spkr", "sense", "hpai";
  };
  
 +/* HDMI, through ATC3 and the on-board DP-to-HDMI converter */
 +#include "t6050-j714s-hdmi.dtsi"
 +
- /*
-  * The camera has no light the kernel drives here; the DCP draws the software indicator while
-  * the camera streams. DRM owns swap slots 0 and 1 on this DCP (no apple,iomfb-surfaces), so
+ &aop_accel {
+ 	label = "accel-base";
+ };
 -- 
 2.56.1
 
-From 9a22447259c079b3c4fd6740eedf182a048b6bb6 Mon Sep 17 00:00:00 2001
+From 55116c53468efc097a9194426ade1533a451dec4 Mon Sep 17 00:00:00 2001
 From: FatBoy721 <203330788+FatBoy721@users.noreply.github.com>
 Date: Fri, 13 Nov 2026 17:15:00 -0500
-Subject: [PATCH 04/15] drm/apple: T6050 HDMI: complete flips locally while the
+Subject: [PATCH 04/11] drm/apple: T6050 HDMI: complete flips locally while the
  output connects
 
 A monitor that wakes from standby when the HDMI link comes up drops HPD about
@@ -587,10 +587,10 @@ Signed-off-by: FatBoy721 <203330788+FatBoy721@users.noreply.github.com>
  5 files changed, 56 insertions(+)
 
 diff --git a/drivers/gpu/drm/apple/dcp-fabric.c b/drivers/gpu/drm/apple/dcp-fabric.c
-index 7f2463e5df80..048cfb97a5b2 100644
+index 2f3dc6b972a1..5895901ec44b 100644
 --- a/drivers/gpu/drm/apple/dcp-fabric.c
 +++ b/drivers/gpu/drm/apple/dcp-fabric.c
-@@ -6023,6 +6023,7 @@ irqreturn_t dcp_dp2hdmi_hpd(int irq, void *data)
+@@ -6067,6 +6067,7 @@ irqreturn_t dcp_dp2hdmi_hpd(int irq, void *data)
  	if (dcp->fw_compat == DCP_FIRMWARE_V_26_6_DESKTOP)
  		return dcp_desktop_dp2hdmi_hpd(dcp);
  
@@ -599,10 +599,10 @@ index 7f2463e5df80..048cfb97a5b2 100644
  	dcp_hdmi_update_locked(dcp);
  	/* The GPIO edge detector is off throughout an oneshot handler. */
 diff --git a/drivers/gpu/drm/apple/dcp-internal.h b/drivers/gpu/drm/apple/dcp-internal.h
-index 69b840a87523..6b0b031a4bea 100644
+index 7cf2474043f6..81aea2c0a36a 100644
 --- a/drivers/gpu/drm/apple/dcp-internal.h
 +++ b/drivers/gpu/drm/apple/dcp-internal.h
-@@ -1571,6 +1571,9 @@ struct apple_dcp {
+@@ -1646,6 +1646,9 @@ struct apple_dcp {
  	struct delayed_work hdmi_recheck_wq;
  	/* T6030 HDMI converter service requests, see dcp-hdmi.c */
  	struct dcp_hdmi *hdmi;
@@ -612,7 +612,7 @@ index 69b840a87523..6b0b031a4bea 100644
  
  	/*
  	 * Interrupts of a Thunderbolt DP tunnel's DP IN adapter, to pass to
-@@ -1715,6 +1718,7 @@ void iomfb_queue_crc_h17p(struct apple_dcp *dcp, u32 swap_id);
+@@ -1793,6 +1796,7 @@ void iomfb_queue_crc_h17p(struct apple_dcp *dcp, u32 swap_id);
  void dcp_drm_crtc_page_flip(struct apple_dcp *dcp, ktime_t now);
  void dcp_handle_hotplug_actions(struct apple_dcp *dcp, unsigned int action);
  bool dcp_external_hotplug(struct apple_dcp *dcp, bool connected);
@@ -621,10 +621,10 @@ index 69b840a87523..6b0b031a4bea 100644
  void dcp_announce_work(struct work_struct *work);
  void dcp_external_crtc_released(struct apple_dcp *dcp);
 diff --git a/drivers/gpu/drm/apple/dcp.c b/drivers/gpu/drm/apple/dcp.c
-index 567e80e6d26f..cabd032bfe86 100644
+index 48cb6254398b..f56ee4be57cb 100644
 --- a/drivers/gpu/drm/apple/dcp.c
 +++ b/drivers/gpu/drm/apple/dcp.c
-@@ -5703,6 +5703,8 @@ static void dcp_fixed_hdmi_reconnect(struct apple_dcp *dcp, bool poweroff_unplug
+@@ -5908,6 +5908,8 @@ static void dcp_fixed_hdmi_reconnect(struct apple_dcp *dcp, bool poweroff_unplug
  	connected = gpiod_get_value_cansleep(dcp->hdmi_hpd);
  	dev_info(dcp->dev, "%s: DP2HDMI HPD connected:%d\n", __func__, connected);
  
@@ -633,7 +633,7 @@ index 567e80e6d26f..cabd032bfe86 100644
  	if (connected && !READ_ONCE(dcp->hdmi_yielded)) {
  		ret = dcp_dptx_connect(dcp, 0);
  		if (ret)
-@@ -9536,6 +9538,9 @@ static int dcp_platform_probe_pipe(struct platform_device *pdev)
+@@ -9924,6 +9926,9 @@ static int dcp_platform_probe_pipe(struct platform_device *pdev)
  		ret = dcp_hdmi_init(dcp);
  		if (ret)
  			return ret;
@@ -644,10 +644,10 @@ index 567e80e6d26f..cabd032bfe86 100644
  			int irq = gpiod_to_irq(dcp->hdmi_hpd);
  			if (irq < 0 && dcp->external_native) {
 diff --git a/drivers/gpu/drm/apple/iomfb.c b/drivers/gpu/drm/apple/iomfb.c
-index 0063431cac4e..c4f13b5c2488 100644
+index 59b8006d73ab..1e63ae21fedb 100644
 --- a/drivers/gpu/drm/apple/iomfb.c
 +++ b/drivers/gpu/drm/apple/iomfb.c
-@@ -5876,6 +5876,46 @@ static void iomfb_queue_atomic(struct apple_dcp *dcp, struct drm_crtc *crtc,
+@@ -6260,6 +6260,46 @@ static void iomfb_queue_atomic(struct apple_dcp *dcp, struct drm_crtc *crtc,
  	schedule_work(&dcp->vblank_wq);
  }
  
@@ -694,7 +694,7 @@ index 0063431cac4e..c4f13b5c2488 100644
  void dcp_flush(struct drm_crtc *crtc, struct drm_atomic_commit *commit)
  {
  	struct platform_device *pdev = to_apple_crtc(crtc)->dcp;
-@@ -5910,6 +5950,11 @@ void dcp_flush(struct drm_crtc *crtc, struct drm_atomic_commit *commit)
+@@ -6294,6 +6334,11 @@ void dcp_flush(struct drm_crtc *crtc, struct drm_atomic_commit *commit)
  		return;
  	}
  
@@ -707,10 +707,10 @@ index 0063431cac4e..c4f13b5c2488 100644
  		iomfb_v26_6_flush(dcp, crtc, commit);
  		return;
 diff --git a/drivers/gpu/drm/apple/iomfb_template.c b/drivers/gpu/drm/apple/iomfb_template.c
-index 738474a598a0..325ada516255 100644
+index a55f26705894..3444ab7f6a9c 100644
 --- a/drivers/gpu/drm/apple/iomfb_template.c
 +++ b/drivers/gpu/drm/apple/iomfb_template.c
-@@ -2704,6 +2704,7 @@ void DCP_FW_NAME(iomfb_poweron)(struct apple_dcp *dcp)
+@@ -2722,6 +2722,7 @@ void DCP_FW_NAME(iomfb_poweron)(struct apple_dcp *dcp)
  #endif
  	dev_info(dcp->dev, "dcp_poweron() starting\n");
  	WRITE_ONCE(dcp->pipe_off, false);
@@ -721,10 +721,10 @@ index 738474a598a0..325ada516255 100644
 -- 
 2.56.1
 
-From 156504e446fb076d160320e6f6c0b2afcada55cd Mon Sep 17 00:00:00 2001
+From 05f75056a51d77b2b0918a524420f8db003c2d36 Mon Sep 17 00:00:00 2001
 From: FatBoy721 <203330788+FatBoy721@users.noreply.github.com>
 Date: Mon, 16 Nov 2026 21:13:51 -0500
-Subject: [PATCH 05/15] drm/apple: T6050 HDMI: set the fixed output up again
+Subject: [PATCH 05/11] drm/apple: T6050 HDMI: set the fixed output up again
  after a system sleep
 
 After an s2idle on the J714s with a display on the HDMI port the display
@@ -793,10 +793,10 @@ Signed-off-by: FatBoy721 <203330788+FatBoy721@users.noreply.github.com>
  2 files changed, 18 insertions(+), 6 deletions(-)
 
 diff --git a/drivers/gpu/drm/apple/dcp-fabric.c b/drivers/gpu/drm/apple/dcp-fabric.c
-index 048cfb97a5b2..55500ffcac43 100644
+index 5895901ec44b..03bf48b13aa0 100644
 --- a/drivers/gpu/drm/apple/dcp-fabric.c
 +++ b/drivers/gpu/drm/apple/dcp-fabric.c
-@@ -1494,12 +1494,14 @@ void dcp_fabric_hdmi_resume(struct apple_dcp *dcp)
+@@ -1534,12 +1534,14 @@ void dcp_fabric_hdmi_resume(struct apple_dcp *dcp)
  }
  
  /*
@@ -816,10 +816,10 @@ index 048cfb97a5b2..55500ffcac43 100644
  static void dcp_fixed_hdmi_reinit_locked(struct apple_dcp *dcp, const char *why)
  {
 diff --git a/drivers/gpu/drm/apple/dcp.c b/drivers/gpu/drm/apple/dcp.c
-index cabd032bfe86..895cbd2b40a1 100644
+index f56ee4be57cb..36601ed3742a 100644
 --- a/drivers/gpu/drm/apple/dcp.c
 +++ b/drivers/gpu/drm/apple/dcp.c
-@@ -13651,8 +13651,18 @@ static int dcp_platform_resume(struct device *dev)
+@@ -14647,8 +14647,18 @@ static int dcp_platform_resume(struct device *dev)
  	if (dcp_is_external_h17p(dcp))
  		dcp_typec_route_unpark(dcp);
  	dcp_enable_typec_work(dcp);
@@ -843,10 +843,10 @@ index cabd032bfe86..895cbd2b40a1 100644
 -- 
 2.56.1
 
-From 55747b7ca736321e08b32909de27c1dd7308903d Mon Sep 17 00:00:00 2001
+From 9459f6f2dfa611d3083d91762e366909db42722e Mon Sep 17 00:00:00 2001
 From: Julian Arango <95070226+ja-818@users.noreply.github.com>
 Date: Sun, 22 Nov 2026 16:54:15 -0500
-Subject: [PATCH 06/15] wifi: apple: centauri: t6050: join WPA/WPA2 mixed
+Subject: [PATCH 06/11] wifi: apple: centauri: t6050: join WPA/WPA2 mixed
  networks (TKIP group)
 
 Routers in WPA/WPA2 mixed mode, a common ISP default, advertise a TKIP
@@ -866,16 +866,16 @@ mixed router (RSN group TKIP, pairwise TKIP CCMP, PSK) on 2.4 GHz.
 
 Signed-off-by: Julian Arango <95070226+ja-818@users.noreply.github.com>
 Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
-[r29 port: upstream #3282 (f18d9d05cee8, 41d06c6a4ed9) added open networks to wifi_connect(); the group cipher check now sits in its secured branch. Same change otherwise]
+[r29 port: upstream #3282 (f18d9d05cee8, 41d06c6a4ed9) added open networks to wifi_connect(); the group cipher check now sits in its secured branch. Upstream later routed connect refusals through validate_done (roam teardown, dev may be NULL, 57426dbd0bb9); the SAE-with-TKIP refusal now does the same. Same change otherwise]
 ---
- .../apple/centauri/t6050/centauri_wifi.c      | 24 +++++++++++++++++--
- 1 file changed, 22 insertions(+), 2 deletions(-)
+ .../apple/centauri/t6050/centauri_wifi.c      | 26 +++++++++++++++++--
+ 1 file changed, 24 insertions(+), 2 deletions(-)
 
 diff --git a/drivers/net/wireless/apple/centauri/t6050/centauri_wifi.c b/drivers/net/wireless/apple/centauri/t6050/centauri_wifi.c
-index 5012fd467803..3e43fe35fd30 100644
+index 294d5f5f6035..96a1725fc2f3 100644
 --- a/drivers/net/wireless/apple/centauri/t6050/centauri_wifi.c
 +++ b/drivers/net/wireless/apple/centauri/t6050/centauri_wifi.c
-@@ -164,8 +164,22 @@ static const u32 akm_suites[] = { WLAN_AKM_SUITE_PSK, WLAN_AKM_SUITE_SAE };
+@@ -262,8 +262,22 @@ static const u32 akm_suites[] = { WLAN_AKM_SUITE_PSK, WLAN_AKM_SUITE_SAE };
  static const u32 cipher_suites[] = {
  	WLAN_CIPHER_SUITE_CCMP,
  	WLAN_CIPHER_SUITE_AES_CMAC,
@@ -898,7 +898,7 @@ index 5012fd467803..3e43fe35fd30 100644
  /* The firmware's band numbers: 0 is 2.4 GHz, 1 is 5 GHz, 2 is 6 GHz. */
  static int firmware_band(enum nl80211_band band)
  {
-@@ -1679,7 +1693,7 @@ static int select_rsn(const u8 *body, size_t size, u32 akm, u8 *selected)
+@@ -2294,7 +2308,7 @@ static int select_rsn(const u8 *body, size_t size, u32 akm, u8 *selected)
  	tail = offset + 2 + 4 * get_unaligned_le16(body + offset);
  	if (tail + 2 > size)
  		return -EINVAL;
@@ -907,35 +907,37 @@ index 5012fd467803..3e43fe35fd30 100644
  	    get_unaligned_le16(body + 6) != 1 ||
  	    get_unaligned_be32(body + 8) != WLAN_CIPHER_SUITE_CCMP)
  		return -EOPNOTSUPP;
-@@ -1885,7 +1899,7 @@ static int wifi_connect(struct wiphy *wiphy, struct net_device *netdev,
+@@ -2504,7 +2518,7 @@ static int wifi_connect(struct wiphy *wiphy, struct net_device *netdev,
  	     (params->crypto.sae_pwd_len > SAE_PASSWORD_MAX_LEN ||
  	      params->crypto.n_ciphers_pairwise != 1 ||
  	      params->crypto.ciphers_pairwise[0] != WLAN_CIPHER_SUITE_CCMP ||
 -	      params->crypto.cipher_group != WLAN_CIPHER_SUITE_CCMP))) {
 +	      !group_cipher_ok(params->crypto.cipher_group)))) {
- 		dev_dbg(dev, "connect refused: privacy %d, %d pairwise ciphers, first %08x, group %08x, %d AKMs, auth type %d, %zu bytes of elements\n",
- 			params->privacy, params->crypto.n_ciphers_pairwise,
- 			params->crypto.ciphers_pairwise[0],
-@@ -1924,6 +1938,12 @@ static int wifi_connect(struct wiphy *wiphy, struct net_device *netdev,
+ 		if (dev)
+ 			dev_dbg(dev, "connect refused: privacy %d, %d pairwise ciphers, first %08x, group %08x, %d AKMs, auth type %d, %zu bytes of elements\n",
+ 				params->privacy, params->crypto.n_ciphers_pairwise,
+@@ -2552,6 +2566,14 @@ static int wifi_connect(struct wiphy *wiphy, struct net_device *netdev,
  	}
  	rsn_size = ret;
  	sae = akm == WLAN_AKM_SUITE_SAE;
 +	/* A TKIP group key goes only with WPA2-Personal, never with SAE. */
 +	if (sae && params->crypto.cipher_group != WLAN_CIPHER_SUITE_CCMP) {
-+		dev_dbg(dev, "connect refused: SAE with group cipher %08x\n",
-+			params->crypto.cipher_group);
-+		return -EOPNOTSUPP;
++		if (dev)
++			dev_dbg(dev, "connect refused: SAE with group cipher %08x\n",
++				params->crypto.cipher_group);
++		ret = -EOPNOTSUPP;
++		goto validate_done;
 +	}
  	ret = 0;
- security_done:
- 	mutex_lock(&wifi->lock);
+ validate_done:
+ 	if (ret < 0) {
 -- 
 2.56.1
 
-From 40955d8bda13e83a91716155dcd5d7da676ea533 Mon Sep 17 00:00:00 2001
+From 95b598fde5c138c7d93c516ebf38cb054869daa0 Mon Sep 17 00:00:00 2001
 From: Julian Arango <95070226+ja-818@users.noreply.github.com>
 Date: Sun, 22 Nov 2026 21:46:25 -0500
-Subject: [PATCH 07/15] arm64: dts: apple: t6050-j716s: front camera
+Subject: [PATCH 07/11] arm64: dts: apple: t6050-j716s: front camera
 
 The J716s's camera: the shared T6050 ISP description (as upstream's
 J714s's eic), presets 1920x1080 and 1280x720 on config 5, and
@@ -955,13 +957,13 @@ Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
  1 file changed, 43 insertions(+)
 
 diff --git a/arch/arm64/boot/dts/apple/t6050-j716s.dts b/arch/arm64/boot/dts/apple/t6050-j716s.dts
-index 210392729366..7d7bdce70c8b 100644
+index 081a1bc528e5..8e377a7269d1 100644
 --- a/arch/arm64/boot/dts/apple/t6050-j716s.dts
 +++ b/arch/arm64/boot/dts/apple/t6050-j716s.dts
-@@ -728,3 +728,46 @@ &clpc {
- 
- /* The GPU and the internal panel, for the boot loader's handoff */
- #include "t6050-j716s-gpu-panel.dtsi"
+@@ -1043,3 +1043,46 @@ &clpc {
+ &aop_accel {
+ 	label = "accel-base";
+ };
 +
 +&isp0 {
 +	/*
@@ -1008,260 +1010,10 @@ index 210392729366..7d7bdce70c8b 100644
 -- 
 2.56.1
 
-From f72a1c2fd94fdbc5c3a9705552cb048ca4d7102b Mon Sep 17 00:00:00 2001
-From: Julian Arango <95070226+ja-818@users.noreply.github.com>
-Date: Sun, 22 Nov 2026 21:46:25 -0500
-Subject: [PATCH 08/15] arm64: dts: apple: t6050-j716s: jack, microphones and
- AOP sensors; speakers held off
-
-The J716s's AOP, its audio service, microphone array, light sensor and
-lid angle, the CS42L84 jack codec on i2c2, and a jack-only macaudio
-card, each checked against the J716sAP 27.2 (26B123) ADT (the J714s's
-nodes; only the acoustic ID differs). The six SN012776 amps are not
-described and their shutdown line (AP pin 107) is held low from boot:
-no speaker protection has played on this board yet.
-
-Seen on one J716s (27.2 stub): the AOP and both cards come up, the jack
-reports a plug (PipeWire shows Headphones and the headset microphone),
-the internal microphones record speech, the light sensor reads.
-Playback through the jack was not listened to.
-
-Signed-off-by: Julian Arango <95070226+ja-818@users.noreply.github.com>
-Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
----
- arch/arm64/boot/dts/apple/t6050-j716s.dts | 102 ++++++++++++++++++++--
- 1 file changed, 96 insertions(+), 6 deletions(-)
-
-diff --git a/arch/arm64/boot/dts/apple/t6050-j716s.dts b/arch/arm64/boot/dts/apple/t6050-j716s.dts
-index 7d7bdce70c8b..46b66085937b 100644
---- a/arch/arm64/boot/dts/apple/t6050-j716s.dts
-+++ b/arch/arm64/boot/dts/apple/t6050-j716s.dts
-@@ -454,22 +454,50 @@ &usb_drd2_dart_1 {
- 	status = "okay";
- };
- 
--/* Audio is not brought up: six sn012776 on i2c1/i2c3 and a cs42l84 on i2c2 */
-+/*
-+ * Sound, first stage: the headphone jack, the microphones and the AOP's sensors
-+ * (light, lid angle); the speakers stay off. The J716sAP 27.2 (26B123) ADT's
-+ * audio is the J714sAP's: a CS42L84 jack codec at i2c2 0x4b (reset AP pin 139,
-+ * interrupt pin 134), the same AOP audio service and microphone array, and six
-+ * SN012776 amps at i2c1 0x38-0x3a and i2c3 0x3b-0x3d whose shutdown line is AP
-+ * pin 107 (function-reset of /arm-io/i2c1/audio-speaker, as on the J714s). No
-+ * speaker protection has played on this board, so the amps are not described
-+ * (i2c1 and i2c3 stay off), the card has no speaker link and macaudio's J716
-+ * entry refuses one, the AOP audio service gets no speaker DMA channel, and the
-+ * amps' shutdown line is held low from boot.
-+ */
- &i2c1 {
- 	status = "disabled";
- };
- 
- &i2c2 {
--	status = "disabled";
-+	status = "okay";
-+
-+	jack_codec: codec@4b {
-+		compatible = "cirrus,cs42l84";
-+		reg = <0x4b>;
-+		reset-gpios = <&pinctrl_ap 139 GPIO_ACTIVE_HIGH>;
-+		interrupts-extended = <&pinctrl_ap 134 IRQ_TYPE_LEVEL_LOW>;
-+		#sound-dai-cells = <0>;
-+		sound-name-prefix = "Jack";
-+	};
- };
- 
- /*
-- * Pin 112 takes an SError when read (as on the J716c), so only the pins a node
-- * here names are exposed: 80 (PCIe port 0's PERST#) and 138 (the Touch ID
-- * sensor's data-ready line).
-+ * Pin 112 takes an SError when read (as on the J716c), so only the pins nodes
-+ * here name are exposed: 80 (PCIe port 0's PERST#), 107 (the speaker amps'
-+ * shutdown line, held low below), 134 and 139 (the jack codec's interrupt and
-+ * reset) and 138 (the Touch ID sensor's data-ready line).
-  */
- &pinctrl_ap {
--	gpio-reserved-ranges = <0 80>, <81 57>, <139 82>;
-+	gpio-reserved-ranges = <0 80>, <81 26>, <108 26>, <135 3>, <140 81>;
-+
-+	speaker-shutdown-hog {
-+		gpio-hog;
-+		gpios = <107 GPIO_ACTIVE_HIGH>;
-+		output-low;
-+		line-name = "speaker-amps-shutdown";
-+	};
- };
- 
- /*
-@@ -771,3 +799,65 @@ preset1 {
- 		};
- 	};
- };
-+
-+/*
-+ * Sound, first stage (see &i2c2): the jack-only card, the AOP and its services.
-+ */
-+/ {
-+	sound {
-+		compatible = "apple,j716-macaudio", "apple,macaudio";
-+		model = "MacBook Pro J716";
-+		#address-cells = <1>;
-+		#size-cells = <0>;
-+
-+		dai-link@0 {
-+			reg = <0>;
-+			link-name = "Headphone Jack";
-+
-+			cpu {
-+				sound-dai = <&aop_audio 0>;
-+			};
-+
-+			codec {
-+				sound-dai = <&jack_codec>;
-+			};
-+		};
-+	};
-+};
-+
-+/* The AOP, booted through its setup port, with its sensor and audio services. */
-+&aop_mbox {
-+	status = "okay";
-+};
-+
-+&aop_setup_mbox {
-+	status = "okay";
-+};
-+
-+&aop_dart {
-+	status = "okay";
-+};
-+
-+&aop {
-+	status = "okay";
-+};
-+
-+/*
-+ * The jack on admac-base-ns TX2/RX2 and the microphone array (ADT audio-hp-mic,
-+ * three microphones on leap-s RX0 through the proxy ADMAC), as on the J714s.
-+ * No "spkr" or "sense" channel: the speaker stream cannot be opened.
-+ */
-+&admac_base_ns {
-+	status = "okay";
-+};
-+
-+&admac_ec_proxy {
-+	status = "okay";
-+};
-+
-+&aop_audio {
-+	apple,chassis-name = "J716";
-+	apple,machine-kind = "MacBook Pro";
-+	dmas = <&admac_base_ns 4>, <&admac_base_ns 5>, <&admac_ec_proxy 1>;
-+	dma-names = "cout", "cin", "hpai";
-+};
--- 
-2.56.1
-
-From bfadfa19187e5054eca107eb11de579aff1509e6 Mon Sep 17 00:00:00 2001
+From e2368d4df440a67b37715e68788e05a6e94d37f7 Mon Sep 17 00:00:00 2001
 From: XY55bqg6iAw8ttP <132220364+XY55bqg6iAw8ttP@users.noreply.github.com>
 Date: Thu, 26 Nov 2026 00:57:01 +0100
-Subject: [PATCH 09/15] arm64: dts: apple: t6050-j714c: SEP and Touch ID
-
-As on the J714s: the sep alias through which the loader reserves the SEP
-firmware, the SEP mailbox and power domain with its two firmware-owned
-fabric parents, and the Mesa sensor on spi2 (NUB GPIO 21 power, AP GPIO
-138 data ready, 8 MHz, chip select 0). The 26B123 J714cAP ADT matches the
-J714sAP's here apart from phandles. The per-device factory data is
-looked up as mesacal-j714c.bin and msrk-j714c.bin.
-
-Signed-off-by: XY55bqg6iAw8ttP <132220364+XY55bqg6iAw8ttP@users.noreply.github.com>
----
- arch/arm64/boot/dts/apple/t6050-j714c.dts | 61 +++++++++++++++++++++++
- 1 file changed, 61 insertions(+)
-
-diff --git a/arch/arm64/boot/dts/apple/t6050-j714c.dts b/arch/arm64/boot/dts/apple/t6050-j714c.dts
-index f6da08c08581..588761ad75a3 100644
---- a/arch/arm64/boot/dts/apple/t6050-j714c.dts
-+++ b/arch/arm64/boot/dts/apple/t6050-j714c.dts
-@@ -36,6 +36,8 @@ aliases {
- 		/* kboot fills the N1's factory addresses from /chosen through these */
- 		wifi0 = &n1_alpha;
- 		bluetooth0 = &n1_beta;
-+		/* the boot loader reserves the SEP firmware and adds its manifests through this alias */
-+		sep = &sep;
- 	};
- 
- 	chosen {
-@@ -543,3 +545,62 @@ &pinctrl_aop {
- &clpc {
- 	apple,high-power-mode;
- };
-+
-+/*
-+ * The SEP (ADT sep, dart-sep): its mailbox, and its power domain with the two
-+ * fabric parents left to the firmware, which genpd votes on and never turns off.
-+ * The SEP and its DART are enabled by the driver after its policy is selected.
-+ */
-+&sep_mbox {
-+	status = "okay";
-+};
-+
-+&ps_sep {
-+	status = "okay";
-+};
-+
-+&ps_fab8_soc {
-+	apple,firmware-owned;
-+	status = "okay";
-+};
-+
-+&ps_fab0_piogw {
-+	apple,firmware-owned;
-+	status = "okay";
-+};
-+
-+/*
-+ * Touch ID (ADT spi2/mesa), wired as on the J714s: J616s's Mesa sensor (sensor-id 0x3356) at 8 MHz on
-+ * chip select 0, powered by NUB GPIO 21 (function-mesa_pwr), data ready on AP
-+ * GPIO 138. The controller's clock (ADT clock-ids 451) is the 24 MHz reference.
-+ */
-+&ps_nub_gpio {
-+	status = "okay";
-+};
-+
-+&nub_gpio0 {
-+	status = "okay";
-+};
-+
-+&ps_spi2 {
-+	status = "okay";
-+};
-+
-+&spi2 {
-+	clocks = <&clkref>;
-+	status = "okay";
-+
-+	mesa: fingerprint@0 {
-+		compatible = "apple,mesa-fingerprint";
-+		reg = <0>;
-+		spi-max-frequency = <8000000>;
-+		spi-cpol;
-+		spi-cs-setup-delay-ns = <20>;
-+		spi-cs-hold-delay-ns = <20>;
-+		enable-gpios = <&nub_gpio0 21 GPIO_ACTIVE_HIGH>;
-+		interrupt-parent = <&pinctrl_ap>;
-+		interrupts = <138 IRQ_TYPE_EDGE_RISING>;
-+		/* Per-device factory data from this Mac's own iBoot system container */
-+		firmware-name = "apple/mesacal-j714c.bin", "apple/msrk-j714c.bin";
-+	};
-+};
--- 
-2.56.1
-
-From 05cbc42bc302d11e51c4551f939924ada6f648e8 Mon Sep 17 00:00:00 2001
-From: XY55bqg6iAw8ttP <132220364+XY55bqg6iAw8ttP@users.noreply.github.com>
-Date: Thu, 26 Nov 2026 00:57:01 +0100
-Subject: [PATCH 10/15] arm64: dts: apple: t6050-j714c: GPU and internal panel
+Subject: [PATCH 08/11] arm64: dts: apple: t6050-j714c: GPU and internal panel
  hand-off
 
 The J714c had only the generic peripherals GPU node ("apple,agx-t6050",
@@ -1282,12 +1034,12 @@ Signed-off-by: XY55bqg6iAw8ttP <132220364+XY55bqg6iAw8ttP@users.noreply.github.c
  1 file changed, 8 insertions(+)
 
 diff --git a/arch/arm64/boot/dts/apple/t6050-j714c.dts b/arch/arm64/boot/dts/apple/t6050-j714c.dts
-index 588761ad75a3..dc02ba110338 100644
+index 8db84234b747..053b2bccdbb8 100644
 --- a/arch/arm64/boot/dts/apple/t6050-j714c.dts
 +++ b/arch/arm64/boot/dts/apple/t6050-j714c.dts
-@@ -604,3 +604,11 @@ mesa: fingerprint@0 {
- 		firmware-name = "apple/mesacal-j714c.bin", "apple/msrk-j714c.bin";
- 	};
+@@ -554,3 +554,11 @@ &clpc {
+ &aop_accel {
+ 	label = "accel-base";
  };
 +
 +/*
@@ -1300,10 +1052,10 @@ index 588761ad75a3..dc02ba110338 100644
 -- 
 2.56.1
 
-From 7a0d77d86cecde82a1c04cafc09d61b99b9d05ba Mon Sep 17 00:00:00 2001
+From d2754dd185cf0566a1cb8e6be5a7c58fa0051fda Mon Sep 17 00:00:00 2001
 From: XY55bqg6iAw8ttP <132220364+XY55bqg6iAw8ttP@users.noreply.github.com>
 Date: Thu, 26 Nov 2026 01:48:59 +0100
-Subject: [PATCH 11/15] arm64: dts: apple: t6050-j714c: jack, microphones and
+Subject: [PATCH 09/11] arm64: dts: apple: t6050-j714c: jack, microphones and
  AOP; speakers held off
 
 The J714c's AOP with its audio service, the microphone array, the CS42L84
@@ -1326,14 +1078,14 @@ CS42L84 answers (revision 36). Jack playback not listened to yet.
 
 Signed-off-by: XY55bqg6iAw8ttP <132220364+XY55bqg6iAw8ttP@users.noreply.github.com>
 ---
- arch/arm64/boot/dts/apple/t6050-j714c.dts | 90 +++++++++++++++++++++--
- 1 file changed, 85 insertions(+), 5 deletions(-)
+ arch/arm64/boot/dts/apple/t6050-j714c.dts | 91 +++++++++++++++++++++--
+ 1 file changed, 85 insertions(+), 6 deletions(-)
 
 diff --git a/arch/arm64/boot/dts/apple/t6050-j714c.dts b/arch/arm64/boot/dts/apple/t6050-j714c.dts
-index dc02ba110338..984243d7f3b6 100644
+index 053b2bccdbb8..89d58a90a8dc 100644
 --- a/arch/arm64/boot/dts/apple/t6050-j714c.dts
 +++ b/arch/arm64/boot/dts/apple/t6050-j714c.dts
-@@ -155,8 +155,9 @@ &usb_drd3_dart_1 {
+@@ -153,8 +153,9 @@ &usb_drd3_dart_1 {
   * 0 left woofer 1, 1 right woofer 1, 2 left woofer 2, 3 right woofer 2, 4 left tweeter,
   * 5 right tweeter.
   *
@@ -1345,7 +1097,7 @@ index dc02ba110338..984243d7f3b6 100644
   */
  / {
  	speaker_sdz: regulator-sn012776-sdz {
-@@ -207,17 +208,32 @@ speaker_left_tweet: codec@3a {
+@@ -205,18 +206,32 @@ speaker_left_tweet: codec@3a {
  	};
  };
  
@@ -1376,12 +1128,13 @@ index dc02ba110338..984243d7f3b6 100644
 + * sensor's data-ready line.
   */
  &pinctrl_ap {
--	gpio-reserved-ranges = <0 80>, <81 25>, <108 113>;
+-	/* AP pin 138 is the Touch ID sensor's data-ready interrupt (t6050-touchid.dtsi). */
+-	gpio-reserved-ranges = <0 80>, <81 25>, <108 30>, <139 82>;
 +	gpio-reserved-ranges = <0 80>, <81 25>, <108 26>, <135 3>, <140 81>;
  };
  
  /*
-@@ -612,3 +628,67 @@ mesa: fingerprint@0 {
+@@ -562,3 +577,67 @@ &aop_accel {
   * The node has no operating points of its own. The 14.2-inch panel is the J714s's.
   */
  #include "t6050-j714s-gpu-panel.dtsi"
@@ -1452,10 +1205,10 @@ index dc02ba110338..984243d7f3b6 100644
 -- 
 2.56.1
 
-From 2af3bba253e0dbe074800b5f806f6fd9d63fe9b9 Mon Sep 17 00:00:00 2001
+From e1f604850ad71aafad4a947fa3ec6abaae4aab90 Mon Sep 17 00:00:00 2001
 From: XY55bqg6iAw8ttP <132220364+XY55bqg6iAw8ttP@users.noreply.github.com>
 Date: Sat, 28 Nov 2026 22:04:05 +0100
-Subject: [PATCH 12/15] arm64: dts: apple: t6050-j714c: describe the board as
+Subject: [PATCH 10/11] arm64: dts: apple: t6050-j714c: describe the board as
  the J714s
 
 The J714cAP 27.2 (26B123) device tree template is the J714sAP's apart
@@ -1487,14 +1240,14 @@ The J714s DTB is unchanged by the shared-file edit.
 
 Signed-off-by: XY55bqg6iAw8ttP <132220364+XY55bqg6iAw8ttP@users.noreply.github.com>
 [r28 port: regenerated from the current upstream t6050-j714s.dts with the same J714c values. Adjusted for upstream: t6050-soc-max.dtsi included for the Max PMIC buses (e36ad0d661e3); Touch ID through the shared t6050-touchid.dtsi with the j714c factory files; media engines through t6050-media.dtsi; camera through t6050-isp.dtsi; speakers through the shared t6050-sn012776-speakers.dtsi with its dai-link@1 deleted (amps described, no speaker link, as before). The peripherals.dtsi conditions gained T6050_J714C beside upstream T6050_ATCn_USB4_ROUTER.]
-[r29 port: the file is v272-28 0015 verbatim: upstream t6050-j714s.dts is unchanged since (its only change, the camera indicator, was already in the series), so a regeneration gives the same file. Upstream J714c gained the left-back port, the left-front router (c1022cbe5354, 647786f06b15) and High Power mode (2832e58dd4b6) since; the J714s description replaces them, as before]
+[r29 port: regenerated again on adfbed8f: v272-29 file plus upstream t6050-j714s.dts changes since 03e250c8 (shared t6050-kbd-backlight.dtsi and t6050-magsafe.dtsi, the ANE now in t6050-peripherals.dtsi so t6050-j714s-ane.dtsi is gone, the camera indicator now in t6050-isp.dtsi, the aop_accel label). Not taken from the J714s: apple,cpu-busy-floor (measured on the J714s) and the Stockholm NFC node (not in upstream J714c). Upstream J714c Touch ID (dbbdb58d3148) is covered by the same shared t6050-touchid.dtsi include]
 ---
- arch/arm64/boot/dts/apple/t6050-j714c.dts     | 1075 ++++++++++-------
- .../boot/dts/apple/t6050-peripherals.dtsi     |    4 +-
- 2 files changed, 624 insertions(+), 455 deletions(-)
+ arch/arm64/boot/dts/apple/t6050-j714c.dts     | 998 +++++++++++-------
+ .../boot/dts/apple/t6050-peripherals.dtsi     |   4 +-
+ 2 files changed, 592 insertions(+), 410 deletions(-)
 
 diff --git a/arch/arm64/boot/dts/apple/t6050-j714c.dts b/arch/arm64/boot/dts/apple/t6050-j714c.dts
-index 984243d7f3b6..6d174aa4a7d2 100644
+index 89d58a90a8dc..3628b29d7127 100644
 --- a/arch/arm64/boot/dts/apple/t6050-j714c.dts
 +++ b/arch/arm64/boot/dts/apple/t6050-j714c.dts
 @@ -4,10 +4,14 @@
@@ -1516,7 +1269,7 @@ index 984243d7f3b6..6d174aa4a7d2 100644
   *
   * Copyright The Asahi Linux Contributors
   */
-@@ -19,27 +23,34 @@
+@@ -19,25 +23,34 @@
  #include "t6050-soc-max.dtsi"
  /* ADT /arm-io/acio2: the right port's USB4/Thunderbolt router */
  #define T6050_ATC2_USB4_ROUTER
@@ -1557,14 +1310,12 @@ index 984243d7f3b6..6d174aa4a7d2 100644
 -		/* kboot fills the N1's factory addresses from /chosen through these */
 -		wifi0 = &n1_alpha;
 -		bluetooth0 = &n1_beta;
--		/* the boot loader reserves the SEP firmware and adds its manifests through this alias */
--		sep = &sep;
 -	};
 -
  	chosen {
  		#address-cells = <2>;
  		#size-cells = <2>;
-@@ -57,33 +68,54 @@ framebuffer0: framebuffer@0 {
+@@ -55,33 +68,54 @@ framebuffer0: framebuffer@0 {
  };
  
  /*
@@ -1633,7 +1384,7 @@ index 984243d7f3b6..6d174aa4a7d2 100644
  		reset-gpios = <&pinctrl_ap 80 GPIO_ACTIVE_LOW>;
  		status = "disabled";
  
-@@ -99,7 +131,7 @@ port00: pci@0,0 {
+@@ -97,7 +131,7 @@ port00: pci@0,0 {
  				<0 0 0 3 &port00 0 0 0 2>,
  				<0 0 0 4 &port00 0 0 0 3>;
  
@@ -1642,7 +1393,7 @@ index 984243d7f3b6..6d174aa4a7d2 100644
  		n1_control: control@0,0 {
  			compatible = "pci106b,1900";
  			reg = <0x10000 0x0 0x0 0x0 0x0>;
-@@ -120,13 +152,179 @@ n1_beta: bluetooth@0,2 {
+@@ -118,13 +152,163 @@ n1_beta: bluetooth@0,2 {
  			local-bd-address = [00 00 00 00 00 00];
  		};
  	};
@@ -1716,30 +1467,14 @@ index 984243d7f3b6..6d174aa4a7d2 100644
 +	status = "okay";
 +};
 +
-+/* The keyboard backlight: ADT pwm0/kbd-backlight, channel 0 at 25 kHz */
 +/ {
 +	aliases {
 +		/* The loader fills the keyboard layout from the ADT's keyboard node */
 +		keyboard = &keyboard;
 +	};
-+
-+	led-controller {
-+		compatible = "pwm-leds";
-+
-+		led-0 {
-+			pwms = <&fpwm0 0 40000>;
-+			label = "kbd_backlight";
-+			function = LED_FUNCTION_KBD_BACKLIGHT;
-+			color = <LED_COLOR_ID_WHITE>;
-+			max-brightness = <255>;
-+			default-state = "keep";
-+		};
-+	};
 +};
 +
-+&fpwm0 {
-+	status = "okay";
-+};
++#include "t6050-kbd-backlight.dtsi"
 +
 +/* The MTP and its DockChannel FIFO, which carry the keyboard and trackpad */
 +&mtp_mbox {
@@ -1825,7 +1560,7 @@ index 984243d7f3b6..6d174aa4a7d2 100644
  &atc3_phy_mbox {
  	status = "disabled";
  };
-@@ -147,218 +345,121 @@ &usb_drd3_dart_1 {
+@@ -145,222 +329,111 @@ &usb_drd3_dart_1 {
  	status = "disabled";
  };
  
@@ -1847,59 +1582,19 @@ index 984243d7f3b6..6d174aa4a7d2 100644
 -		regulator-name = "sn012776-sdz";
 -		gpios = <&pinctrl_ap 107 GPIO_ACTIVE_HIGH>;
 -		enable-active-high;
+-	};
 +&nub_spmi_a2 {
 +	status = "disabled";
-+};
-+
+ };
+ 
+-&i2c1 {
+-	status = "okay";
 +/* Left-front port (ATC1): the SN201202x hpm1 and the connector graph */
 +&nub_spmi_a0 {
 +	hpm1: usb-pd@a {
 +		compatible = "apple,sn201202x";
 +		reg = <0xa SPMI_USID>;
-+
-+		typec1: connector {
-+			compatible = "usb-c-connector";
-+			label = "USB-C Left-front";
-+			power-role = "dual";
-+			data-role = "dual";
-+
-+			ports {
-+				#address-cells = <1>;
-+				#size-cells = <0>;
-+
-+				port@0 {
-+					reg = <0>;
-+					typec1_hs: endpoint {
-+						remote-endpoint = <&usb_drd1_hs>;
-+					};
-+				};
-+
-+				port@1 {
-+					reg = <1>;
-+					typec1_ss: endpoint {
-+						remote-endpoint = <&atc1_phy_typec>;
-+					};
-+				};
-+			};
-+		};
-+	};
-+
-+	/*
-+	 * The MagSafe 3 port's PD controller (ADT hpm5, port-type 0x11). It has no USB data
-+	 * path, so it gets no connector node; tipd registers a Type-C port and a power supply
-+	 * for it, as on J616s. Its ADT features-supported is <3>, "Power In" only: no liquid
-+	 * detection (LDCM, feature 2 of the USB-C ports' <1 2 3>).
-+	 */
-+	hpm5: usb-pd@8 {
-+		compatible = "apple,sn201202x";
-+		reg = <0x8 SPMI_USID>;
-+		apple,no-liquid-detection;
- 	};
- };
  
--&i2c1 {
--	status = "okay";
--
 -	speaker_left_woof1: codec@38 {
 -		compatible = "ti,sn012776", "ti,tas2764";
 -		reg = <0x38>;
@@ -1911,7 +1606,12 @@ index 984243d7f3b6..6d174aa4a7d2 100644
 -		ti,imon-slot-no = <2>;
 -		ti,vmon-slot-no = <0>;
 -	};
--
++		typec1: connector {
++			compatible = "usb-c-connector";
++			label = "USB-C Left-front";
++			power-role = "dual";
++			data-role = "dual";
+ 
 -	speaker_left_woof2: codec@39 {
 -		compatible = "ti,sn012776", "ti,tas2764";
 -		reg = <0x39>;
@@ -1923,7 +1623,10 @@ index 984243d7f3b6..6d174aa4a7d2 100644
 -		ti,imon-slot-no = <10>;
 -		ti,vmon-slot-no = <8>;
 -	};
--
++			ports {
++				#address-cells = <1>;
++				#size-cells = <0>;
+ 
 -	speaker_left_tweet: codec@3a {
 -		compatible = "ti,sn012776", "ti,tas2764";
 -		reg = <0x3a>;
@@ -1936,7 +1639,13 @@ index 984243d7f3b6..6d174aa4a7d2 100644
 -		ti,vmon-slot-no = <16>;
 -	};
 -};
--
++				port@0 {
++					reg = <0>;
++					typec1_hs: endpoint {
++						remote-endpoint = <&usb_drd1_hs>;
++					};
++				};
+ 
 -/*
 - * The CS42L84 headphone codec (ADT /arm-io/i2c2/audio-codec-output, as on the J714s): its
 - * reset line is AP pin 139, driven high to run the codec, and its interrupt AP pin 134,
@@ -1981,10 +1690,13 @@ index 984243d7f3b6..6d174aa4a7d2 100644
 -			color = <LED_COLOR_ID_WHITE>;
 -			max-brightness = <255>;
 -			default-state = "keep";
-+&usb_drd1 {
-+	port {
-+		usb_drd1_hs: endpoint {
-+			remote-endpoint = <&typec1_hs>;
++				port@1 {
++					reg = <1>;
++					typec1_ss: endpoint {
++						remote-endpoint = <&atc1_phy_typec>;
++					};
++				};
++			};
  		};
  	};
  };
@@ -1992,7 +1704,8 @@ index 984243d7f3b6..6d174aa4a7d2 100644
 -&fpwm0 {
 -	status = "okay";
 -};
--
++#include "t6050-magsafe.dtsi"
+ 
 -/*
 - * SMC sensors, as on J714s: the J714cAP SMC has the same two fans (F0Ac/F1Ac,
 - * 2317..7826 rpm, mode keys F0md/F1md), power, voltage and current keys, plus
@@ -2079,17 +1792,34 @@ index 984243d7f3b6..6d174aa4a7d2 100644
 -		};
 -
 -		stm {
-+&atc1_phy {
++&usb_drd1 {
 +	port {
-+		atc1_phy_typec: endpoint {
-+			remote-endpoint = <&typec1_ss>;
++		usb_drd1_hs: endpoint {
++			remote-endpoint = <&typec1_hs>;
  		};
  	};
  };
  
 -#include "t6050-peripherals.dtsi"
+-
+-/* Touch ID: the SEP and the Mesa sensor, with this Mac's own calibration and root key */
+-#define T6050_TOUCHID_FIRMWARE	"apple/mesacal-j714c.bin", "apple/msrk-j714c.bin"
+-#include "t6050-touchid.dtsi"
 -#include "t6050-media.dtsi"
-+/*
++&atc1_phy {
++	port {
++		atc1_phy_typec: endpoint {
++			remote-endpoint = <&typec1_ss>;
++		};
++	};
++};
+ 
+ /*
+- * The PMP (ADT pmp0, /chosen, /arm-io/pmgr), as on the J714s. iBoot loads its firmware and the
+- * driver starts it with these boot arguments and the firmware properties below. Its report
+- * tells it which devices are on; it then votes DCS and the fabric for GPU load itself, and the
+- * PMC honours that next to the CLPC. The report, the PMP's vote and the GPU's request are
+- * enabled together, so the GPU never waits on a disabled report.
 + * Right port (ATC2): hpm2 on nub-spmi-a1, with USB and the USB4/Thunderbolt router. The
 + * inventory's nub-spmi-a1 has the generation 4 bus's three register windows and IRQ (ADT
 + * nub-spmi-a1). The driver polls it and refuses an interrupt, so it takes the command window
@@ -2131,13 +1861,8 @@ index 984243d7f3b6..6d174aa4a7d2 100644
 +&pinctrl_aop {
 +	gpio-reserved-ranges = <0 79>, <80 1>, <82 3>;
 +};
- 
- /*
-- * The PMP (ADT pmp0, /chosen, /arm-io/pmgr), as on the J714s. iBoot loads its firmware and the
-- * driver starts it with these boot arguments and the firmware properties below. Its report
-- * tells it which devices are on; it then votes DCS and the fabric for GPU load itself, and the
-- * PMC honours that next to the CLPC. The report, the PMP's vote and the GPU's request are
-- * enabled together, so the GPU never waits on a disabled report.
++
++/*
 + * The PMP (ADT pmp0, /chosen, /arm-io/pmgr). iBoot loads its firmware and the driver starts it
 + * with these boot arguments and the firmware properties below. Its report tells it which devices
 + * are on; it then votes DCS and the fabric for GPU load itself, and the PMC honours that next
@@ -2146,7 +1871,7 @@ index 984243d7f3b6..6d174aa4a7d2 100644
   */
  &ps_pms {
  	status = "okay";
-@@ -381,10 +482,10 @@ &pmp0_mbox {
+@@ -383,10 +456,10 @@ &pmp0_mbox {
  };
  
  &pmp0 {
@@ -2159,7 +1884,7 @@ index 984243d7f3b6..6d174aa4a7d2 100644
  	apple,pmc = <1>;
  	apple,pmc-pmgr = <63>;
  	status = "okay";
-@@ -394,248 +495,282 @@ &pmp0_report {
+@@ -396,195 +469,280 @@ &pmp0_report {
  	status = "okay";
  };
  
@@ -2196,6 +1921,8 @@ index 984243d7f3b6..6d174aa4a7d2 100644
 -#include "t6050-max-pmp-tunables.dtsi"
 -
 -#include "t6050-max-atc2.dtsi"
+-
+-#include "t6050-magsafe.dtsi"
 -
 -/* The I2C power states have no described parent (SIO), as for i2c1 and i2c2 */
 -&ps_i2c3 {
@@ -2352,40 +2079,21 @@ index 984243d7f3b6..6d174aa4a7d2 100644
  	apple,high-power-mode;
  };
  
--/*
-- * The SEP (ADT sep, dart-sep): its mailbox, and its power domain with the two
-- * fabric parents left to the firmware, which genpd votes on and never turns off.
-- * The SEP and its DART are enabled by the driver after its policy is selected.
-- */
--&sep_mbox {
--	status = "okay";
+-&aop_accel {
+-	label = "accel-base";
 +&sgx {
 +	power-domains = <&pmp0_gfx>;
- };
- 
--&ps_sep {
--	status = "okay";
--};
++};
++
 +/* Touch ID: the SEP and the Mesa sensor, with this Mac's own calibration and root key */
 +#define T6050_TOUCHID_FIRMWARE	"apple/mesacal-j714c.bin", "apple/msrk-j714c.bin"
 +#include "t6050-touchid.dtsi"
- 
--&ps_fab8_soc {
--	apple,firmware-owned;
--	status = "okay";
--};
++
 +#include "t6050-media.dtsi"
- 
--&ps_fab0_piogw {
--	apple,firmware-owned;
--	status = "okay";
--};
++
 +#include "t6050-max-pmp-tunables.dtsi"
- 
- /*
-- * Touch ID (ADT spi2/mesa), wired as on the J714s: J616s's Mesa sensor (sensor-id 0x3356) at 8 MHz on
-- * chip select 0, powered by NUB GPIO 21 (function-mesa_pwr), data ready on AP
-- * GPIO 138. The controller's clock (ADT clock-ids 451) is the 24 MHz reference.
++
++/*
 + * SMC sensors, as on J716s except that userspace may set the fans (below): the
 + * shared fan, power, voltage and current keys, plus every readable float T* key
 + * through apple,discover-temperatures in t6050-die0.dtsi, labelled with the key
@@ -2395,17 +2103,11 @@ index 984243d7f3b6..6d174aa4a7d2 100644
 + * temperature nodes go (their keys are discovered anyway). apple,soc-die-keys
 + * ("TCMb") stays from t6050-die0.dtsi: the discovered TCMb channel supplies the
 + * macsmc_soc_die thermal zone, the GPU thermal governor's hotspot input.
-  */
--&ps_nub_gpio {
--	status = "okay";
--};
++ */
 +#include "hwmon-common.dtsi"
 +#include "hwmon-fan-dual.dtsi"
 +#include "hwmon-laptop.dtsi"
- 
--&nub_gpio0 {
--	status = "okay";
--};
++
 +&smc_hwmon {
 +	/*
 +	 * SoC die limits from the J714sAP ADT's PMP nub (iop-pmp0-nub): the PMP's
@@ -2416,18 +2118,12 @@ index 984243d7f3b6..6d174aa4a7d2 100644
 +	 */
 +	apple,soc-die-passive-millicelsius = <100000>;
 +	apple,soc-die-hot-millicelsius = <110000>;
- 
--&ps_spi2 {
--	status = "okay";
--};
++
 +	/delete-node/ temperature-TH0x;
 +	/delete-node/ temperature-TB0T;
 +	/delete-node/ temperature-TCHP;
 +	/delete-node/ temperature-TW0P;
- 
--&spi2 {
--	clocks = <&clkref>;
--	status = "okay";
++
 +	/*
 +	 * The T6050 SMC spells the fan mode keys F0md/F1md. The SMC drives the
 +	 * fans (the M5 GPU governor sets them through macsmc_hwmon_fans_request()
@@ -2438,39 +2134,17 @@ index 984243d7f3b6..6d174aa4a7d2 100644
 +		apple,fan-mode = "F0md";
 +		apple,fan-manual-control;
 +	};
- 
--	mesa: fingerprint@0 {
--		compatible = "apple,mesa-fingerprint";
--		reg = <0>;
--		spi-max-frequency = <8000000>;
--		spi-cpol;
--		spi-cs-setup-delay-ns = <20>;
--		spi-cs-hold-delay-ns = <20>;
--		enable-gpios = <&nub_gpio0 21 GPIO_ACTIVE_HIGH>;
--		interrupt-parent = <&pinctrl_ap>;
--		interrupts = <138 IRQ_TYPE_EDGE_RISING>;
--		/* Per-device factory data from this Mac's own iBoot system container */
--		firmware-name = "apple/mesacal-j714c.bin", "apple/msrk-j714c.bin";
++
 +	fan-F1Ac {
 +		apple,fan-mode = "F1md";
 +		apple,fan-manual-control;
- 	};
- };
- 
--/*
-- * GPU (G17C) and internal panel: the J714s's hand-off description. The loader finds
-- * the GPU through the "gpu" alias and checks for "apple,agx-g17s"; the driver reads
-- * G17S or G17C from the GPU's ID registers and takes the M5 Max configuration itself.
-- * The node has no operating points of its own. The 14.2-inch panel is the J714s's.
-- */
--#include "t6050-j714s-gpu-panel.dtsi"
++	};
++};
++
 +/* The J716c and J714s camera (J714cAP ADT isp0); the loader sets the J714c sensor type, 0x73. */
 +#include "t6050-isp.dtsi"
- 
- /*
-- * Sound, first stage, as on the J716s: the headphone jack and the microphone array through
-- * the AOP; the speakers stay off (see the amps above). The J714cAP 27.2 (26B123) ADT's audio
-- * is the J714sAP's.
++
++/*
 + * The J714s camera sizes, used as they are on the J714c.
 + * Sensor config 8 (the 3040x2880 frame binned 2x2 to 1520x1440)
 + * cropped and scaled by the ISP per size. Binning averages four pixels: indoors it shows
@@ -2480,7 +2154,7 @@ index 984243d7f3b6..6d174aa4a7d2 100644
 + * the portrait sizes the same length of its height and the square that side. The binned
 + * crops are too small for the driver to derive 1280x960 and 960x1280 from them without
 + * upscaling, so those two are listed as well.
-  */
++ */
 +&isp0 {
 +	/delete-node/ sensor-presets;
 +
@@ -2560,8 +2234,6 @@ index 984243d7f3b6..6d174aa4a7d2 100644
 +/* DisplayPort audio of dcpext0's displays */
 +#include "t6050-j714s-dpaudio.dtsi"
 +
-+/* The Neural Engine, started only after the boot loader's preload hand-off */
-+#include "t6050-j714s-ane.dtsi"
 +/*
 + * The port controllers: the sleep's command rules, a reset and more probe tries after a failed
 + * probe, and for the USB-C ports LOCK's key, the board number reversed ("417J"; their debug mode
@@ -2588,12 +2260,17 @@ index 984243d7f3b6..6d174aa4a7d2 100644
 +&hpm5 {
 +	apple,sleep-ssps-rules;
 +	apple,reset-on-failed-probe;
-+};
-+
-+/*
+ };
+ 
+ /*
+- * GPU (G17C) and internal panel: the J714s's hand-off description. The loader finds
+- * the GPU through the "gpu" alias and checks for "apple,agx-g17s"; the driver reads
+- * G17S or G17C from the GPU's ID registers and takes the M5 Max configuration itself.
+- * The node has no operating points of its own. The 14.2-inch panel is the J714s's.
 + * No deep sleep yet: the J714s's sleep map and inventory are the M5 Pro's, and the sleep
 + * driver keeps the Max's (J716c) apart. The J714c sleeps in s2idle.
-+ */
+  */
+-#include "t6050-j714s-gpu-panel.dtsi"
 +
 +/* A merged mode's pair is given only while every external display has an engine */
 +&dcpext0 {
@@ -2621,8 +2298,11 @@ index 984243d7f3b6..6d174aa4a7d2 100644
 +	/* Woken for one of these alone, the system sleeps again without user space */
 +	apple,dark-wake-reasons = "USB-C_plug", "wifibt";
 +};
-+
-+/*
+ 
+ /*
+- * Sound, first stage, as on the J716s: the headphone jack and the microphone array through
+- * the AOP; the speakers stay off (see the amps above). The J714cAP 27.2 (26B123) ADT's audio
+- * is the J714sAP's.
 + * Sound through the AOP, as on J813: its audio service runs the serializers, the
 + * CS42L84 headphone jack on admac-base-ns TX2/RX2 and the six SN012776 speaker amps
 + * (t6050-sn012776-speakers.dtsi, included after the card).
@@ -2630,7 +2310,7 @@ index 984243d7f3b6..6d174aa4a7d2 100644
 + * J714c: no speaker protection has played on this board yet, so the card below has no
 + * speaker link and the AOP audio service no "spkr" or "sense" channel; the amps stay
 + * described and in shutdown (their SDZ supply is never enabled).
-+ */
+  */
 +
 +/*
 + * The CS42L84 headphone codec (ADT /arm-io/i2c2/audio-codec-output): its reset line
@@ -2656,7 +2336,7 @@ index 984243d7f3b6..6d174aa4a7d2 100644
  		compatible = "apple,j714-macaudio", "apple,macaudio";
  		model = "MacBook Pro J714";
  		#address-cells = <1>;
-@@ -656,6 +791,13 @@ codec {
+@@ -605,6 +763,13 @@ codec {
  	};
  };
  
@@ -2670,7 +2350,7 @@ index 984243d7f3b6..6d174aa4a7d2 100644
  /* The AOP, booted through its setup port, with its sensor and audio services. */
  &aop_mbox {
  	status = "okay";
-@@ -674,9 +816,8 @@ &aop {
+@@ -623,9 +788,8 @@ &aop {
  };
  
  /*
@@ -2682,7 +2362,7 @@ index 984243d7f3b6..6d174aa4a7d2 100644
   */
  &admac_base_ns {
  	status = "okay";
-@@ -689,6 +830,34 @@ &admac_ec_proxy {
+@@ -638,6 +802,24 @@ &admac_ec_proxy {
  &aop_audio {
  	apple,chassis-name = "J714";
  	apple,machine-kind = "MacBook Pro";
@@ -2694,18 +2374,8 @@ index 984243d7f3b6..6d174aa4a7d2 100644
 +/* HDMI, through ATC3 and the on-board DP-to-HDMI converter */
 +#include "t6050-j714s-hdmi.dtsi"
 +
-+/*
-+ * The camera has no light the kernel drives here; the DCP draws the software indicator while
-+ * the camera streams. DRM owns swap slots 0 and 1 on this DCP (no apple,iomfb-surfaces), so
-+ * the indicator takes slot 3, as on J615: in slot 2 it would only show where the desktop is
-+ * transparent.
-+ */
-+&dcp {
-+	apple,camera-indicator-surface = <3>;
-+};
-+
-+&isp0 {
-+	apple,camera-indicator = <&dcp>;
++&aop_accel {
++	label = "accel-base";
 +};
 +
 +/*
@@ -2718,7 +2388,7 @@ index 984243d7f3b6..6d174aa4a7d2 100644
 +	gpio-reserved-ranges = <0 14>, <15 64>, <80 1>, <82 3>;
 +};
 diff --git a/arch/arm64/boot/dts/apple/t6050-peripherals.dtsi b/arch/arm64/boot/dts/apple/t6050-peripherals.dtsi
-index 81f3c92a8aab..3d8c9647de67 100644
+index 32ce1f69a46e..5c24f5859f8f 100644
 --- a/arch/arm64/boot/dts/apple/t6050-peripherals.dtsi
 +++ b/arch/arm64/boot/dts/apple/t6050-peripherals.dtsi
 @@ -1581,7 +1581,7 @@ acio_phy_cpu0: phy-coproc@2a3148000 {
@@ -2742,10 +2412,10 @@ index 81f3c92a8aab..3d8c9647de67 100644
 -- 
 2.56.1
 
-From b8c41e7cebe0f0ee0d9a8dd6e93c54de38fdc66e Mon Sep 17 00:00:00 2001
+From 8b458d18d93a5c353ce78417fe97ca8638b5fa5f Mon Sep 17 00:00:00 2001
 From: TripleU <182648541+TripleU613@users.noreply.github.com>
 Date: Sat, 28 Nov 2026 17:46:40 -0500
-Subject: [PATCH 13/15] arm64: dts: apple: t6050-j714s: give the left-front
+Subject: [PATCH 11/11] arm64: dts: apple: t6050-j714s: give the left-front
  port its LSTX pin back
 
 t6050-j714s-hdmi.dtsi reserves AOP pins 15 to 80, which covers pin 79,
@@ -2759,12 +2429,12 @@ Signed-off-by: TripleU <182648541+TripleU613@users.noreply.github.com>
  1 file changed, 10 insertions(+)
 
 diff --git a/arch/arm64/boot/dts/apple/t6050-j714s.dts b/arch/arm64/boot/dts/apple/t6050-j714s.dts
-index 6bce00b21b84..33588c32b5d1 100644
+index 6ae8aad8d4f2..343b51ad85e2 100644
 --- a/arch/arm64/boot/dts/apple/t6050-j714s.dts
 +++ b/arch/arm64/boot/dts/apple/t6050-j714s.dts
-@@ -842,3 +842,13 @@ &dcp {
- &isp0 {
- 	apple,camera-indicator = <&dcp>;
+@@ -811,3 +811,13 @@ &aop_accel {
+ &aop_spmi0 {
+ 	status = "okay";
  };
 +
 +/*
@@ -2776,370 +2446,6 @@ index 6bce00b21b84..33588c32b5d1 100644
 +&pinctrl_aop {
 +	gpio-reserved-ranges = <0 14>, <15 64>, <80 1>, <82 3>;
 +};
--- 
-2.56.1
-
-From 8644c564af9c192548505c242c56101a4cd404ae Mon Sep 17 00:00:00 2001
-From: vlad <tulituvlad@gmail.com>
-Date: Thu, 3 Dec 2026 23:30:55 +0200
-Subject: [PATCH 14/15] arm64: dts: apple: t6050-j714s: set the busy CPU memory
- floor
-
-A CPU cluster busy in the top quarter of its range asks the T6050 table
-for DCS 5 and fabric 2. macOS on the 14-inch M5 Pro (J714sAP, 26A428)
-holds DCS 6 and fabric 2 for CPU memcpy. Describe that with
-apple,cpu-busy-floor, as the Mac Studio M5 Max DT does with its own
-floor.
-
-With the floor from an overlay on J714s, 18-thread STREAM ran at DCS 6
-in every sample: triad 249.1 GB/s against 235.8 at DCS 5 (+5.6%), copy
-unchanged; with the ANE busy at the same time, copy and triad ran 9-10%
-faster at DCS 6 than at DCS 5. Under the low-power platform profile no
-CPU vote reached DCS 6.
-
-Fabric stays at 2, which is what macOS holds on this machine.
-
-Signed-off-by: vlad <tulituvlad@gmail.com>
----
- arch/arm64/boot/dts/apple/t6050-j714s.dts | 2 ++
- 1 file changed, 2 insertions(+)
-
-diff --git a/arch/arm64/boot/dts/apple/t6050-j714s.dts b/arch/arm64/boot/dts/apple/t6050-j714s.dts
-index 33588c32b5d1..c68dad659bb7 100644
---- a/arch/arm64/boot/dts/apple/t6050-j714s.dts
-+++ b/arch/arm64/boot/dts/apple/t6050-j714s.dts
-@@ -517,6 +517,8 @@ &pmc {
- /* The 14-inch M5 Pro has High Power mode */
- &clpc {
- 	apple,high-power-mode;
-+	/* macOS (J714sAP, 26A428) holds DCS 6 and fabric 2 for CPU memcpy */
-+	apple,cpu-busy-floor = <6 2>;
- };
- 
- &sgx {
--- 
-2.56.1
-
-From eb69ac0a1f9543cf4e368d1032ad5b714c27f8bf Mon Sep 17 00:00:00 2001
-From: vlad <tulituvlad@gmail.com>
-Date: Thu, 3 Dec 2026 23:32:20 +0200
-Subject: [PATCH 15/15] soc: apple: clpc: lift fabric while GPU and ANE work
- run together
-
-With GPU work in flight below the top of its busy-share ladder and ANE
-work in flight, the T6050 vote is the larger of each: DCS 6 from the ANE
-and fabric 2, since the GPU ladder asks fabric 3 only for a GPU busy at
-800 permille or more. The two engines then share the fabric at the state
-either one gets alone.
-
-When reported GPU work runs beside an ANE request that is still in
-flight at the sample, and the platform profile is not low-power, raise
-the fabric request to the top state the GPU ladder may use (gpu_max).
-apple_clpc_ane_input_demand() now also reports the live ANE state from
-the same locked snapshot; an ANE request that finished between samples
-still earns the ordinary ANE vote, but not the combined lift, since the
-engines did not overlap. Only T6050 sets gpu_max, so other SoCs keep
-their votes; each engine alone, and the low-power profile, keep theirs.
-
-clpc-gpu-demand-tests.py checks the lift against the driver code: a
-T6050 GPU at 100 permille beside a running ANE request publishes DCS 6
-and fabric 3 (fabric 2 before), a finished ANE request with the same GPU
-work and the low-power profile stay at fabric 2, and mutations that drop
-the lift, apply it for a finished request, or apply it in low-power
-each fail.
-
-Signed-off-by: vlad <tulituvlad@gmail.com>
----
- drivers/soc/apple/clpc.c             | 64 +++++++++++++++++++---------
- tools/asahi/clpc-gpu-demand-tests.py | 36 ++++++++++++++--
- 2 files changed, 78 insertions(+), 22 deletions(-)
-
-diff --git a/drivers/soc/apple/clpc.c b/drivers/soc/apple/clpc.c
-index 843506379d40..52e68d2b499a 100644
---- a/drivers/soc/apple/clpc.c
-+++ b/drivers/soc/apple/clpc.c
-@@ -103,7 +103,9 @@ enum apple_clpc_rail {
-  * @gpu_demand: streaming GPU work requests @gpu
-  * @gpu: state of each rail for streaming GPU work
-  * @gpu_max: optional per-rail ceiling for DT GPU busy-share ladders when
-- *	higher than @map top and @gpu; 0 uses @map/@gpu
-+ *	higher than @map top and @gpu; 0 uses @map/@gpu. Its fabric state is
-+ *	also the fabric floor while reported GPU work and ANE work are both in
-+ *	flight
-  * @gpu_sustain_ms: time graphics stays powered without a break before it
-  *	counts as streaming, see apple_clpc_gpu_streaming(); 0 counts it at once
-  * @pmp_backoff: release that GPU floor while the PMP, voter agent
-@@ -643,17 +645,24 @@ static void apple_clpc_ane_detach(struct apple_clpc_ane *ane)
- 	spin_unlock_irqrestore(&ane->lock, flags);
- }
- 
--/* Called under sample_lock, like the CPU and GPU demand inputs. */
--static bool apple_clpc_ane_input_demand(struct apple_clpc *clpc, unsigned int *demand)
-+/*
-+ * Called under sample_lock, like the CPU and GPU demand inputs. Returns
-+ * whether ANE work ran since the last sample; *@running says whether a
-+ * request is still in flight now.
-+ */
-+static bool apple_clpc_ane_input_demand(struct apple_clpc *clpc, unsigned int *demand,
-+					bool *running)
- {
- 	struct apple_clpc_ane *ane = clpc->ane;
- 	unsigned long flags;
- 	unsigned int rail;
- 	bool active;
- 
-+	*running = false;
- 	if (!ane)
- 		return false;
- 	spin_lock_irqsave(&ane->lock, flags);
-+	*running = ane->active;
- 	active = ane->active || ane->pending;
- 	ane->pending = false;
- 	spin_unlock_irqrestore(&ane->lock, flags);
-@@ -1435,6 +1444,7 @@ static void apple_clpc_sample(struct apple_clpc *clpc)
- 	unsigned long now = jiffies;
- 	unsigned int i, rail;
- 	u32 reason = 0, floor = 0;
-+	bool ane_running = false;
- 
- 	atomic_set(&clpc->idle_armed, 0);
- 	clpc->samples++;
-@@ -1457,8 +1467,19 @@ static void apple_clpc_sample(struct apple_clpc *clpc)
- 				reason |= APPLE_CLPC_REASON_CPU;
- 		if (apple_clpc_gpu_input_demand(clpc->hw, clpc->gpu, demand))
- 			reason |= APPLE_CLPC_REASON_HOST_GPU;
--		if (apple_clpc_ane_input_demand(clpc, demand))
-+		if (apple_clpc_ane_input_demand(clpc, demand, &ane_running))
- 			reason |= APPLE_CLPC_REASON_ANE;
-+		/*
-+		 * GPU and ANE work in flight together share the fabric: outside
-+		 * the low-power profile, lift it to the top state the GPU ladder
-+		 * may use, whatever share of the GPU is busy. A request that
-+		 * finished before this sample does not overlap the GPU work.
-+		 */
-+		if ((reason & APPLE_CLPC_REASON_HOST_GPU) && ane_running &&
-+		    !READ_ONCE(clpc->low_power))
-+			demand[APPLE_CLPC_SOC] =
-+				max(demand[APPLE_CLPC_SOC],
-+				    (unsigned int)clpc->hw->gpu_max[APPLE_CLPC_SOC]);
- 		apple_clpc_ane_cluster(clpc, reason & APPLE_CLPC_REASON_ANE, now);
- 		if (clpc->gpu_pmgr) {
- 			/* Both run every sample: each tracks state across samples. */
-@@ -2906,6 +2927,7 @@ static void apple_clpc_t6041_policy_test(struct kunit *test)
- 	struct apple_clpc_cluster cl = {};
- 	unsigned int demand[APPLE_CLPC_RAILS] = {};
- 	struct apple_clpc_ane ane = {};
-+	bool running;
- 
- 	KUNIT_ASSERT_NOT_NULL(test, clpc);
- 	KUNIT_ASSERT_NOT_NULL(test, gpu);
-@@ -2977,7 +2999,7 @@ static void apple_clpc_t6041_policy_test(struct kunit *test)
- 	KUNIT_EXPECT_EQ(test, cl.request[APPLE_CLPC_SOC], 0u);
- 
- 	apple_clpc_ane_set_active(&ane, true);
--	KUNIT_EXPECT_TRUE(test, apple_clpc_ane_input_demand(clpc, demand));
-+	KUNIT_EXPECT_TRUE(test, apple_clpc_ane_input_demand(clpc, demand, &running));
- 	KUNIT_EXPECT_EQ(test, demand[APPLE_CLPC_DCS], 5u);
- 	KUNIT_EXPECT_EQ(test, demand[APPLE_CLPC_SOC], 2u);
- 
-@@ -2999,6 +3021,7 @@ static void apple_clpc_ane_demand_hold_test(struct kunit *test)
- 	struct apple_clpc *clpc = kunit_kzalloc(test, sizeof(*clpc), GFP_KERNEL);
- 	unsigned int demand[APPLE_CLPC_RAILS] = {};
- 	unsigned long now = 100, hold = msecs_to_jiffies(APPLE_CLPC_HOLD_MS);
-+	bool running;
- 
- 	KUNIT_ASSERT_NOT_NULL(test, clpc);
- 	spin_lock_init(&ane.lock);
-@@ -3006,19 +3029,19 @@ static void apple_clpc_ane_demand_hold_test(struct kunit *test)
- 	clpc->hw = &apple_clpc_hw_t8140;
- 	clpc->ane_states[APPLE_CLPC_DCS] = clpc->hw->ane[APPLE_CLPC_DCS];
- 	clpc->ane_states[APPLE_CLPC_SOC] = clpc->hw->ane[APPLE_CLPC_SOC];
--	KUNIT_EXPECT_FALSE(test, apple_clpc_ane_input_demand(clpc, demand));
-+	KUNIT_EXPECT_FALSE(test, apple_clpc_ane_input_demand(clpc, demand, &running));
- 	apple_clpc_ane_set_active(&ane, true);
--	KUNIT_EXPECT_TRUE(test, apple_clpc_ane_input_demand(clpc, demand));
-+	KUNIT_EXPECT_TRUE(test, apple_clpc_ane_input_demand(clpc, demand, &running));
- 	KUNIT_EXPECT_EQ(test, demand[APPLE_CLPC_DCS], 4u);
- 	KUNIT_EXPECT_EQ(test, demand[APPLE_CLPC_SOC], 3u);
- 	KUNIT_EXPECT_EQ(test, apple_clpc_vote(&vote, demand[APPLE_CLPC_DCS], now), 4u);
- 	/* Demand continues across samples, without another publication. */
- 	now += hold;
--	KUNIT_EXPECT_TRUE(test, apple_clpc_ane_input_demand(clpc, demand));
-+	KUNIT_EXPECT_TRUE(test, apple_clpc_ane_input_demand(clpc, demand, &running));
- 	KUNIT_EXPECT_EQ(test, apple_clpc_vote(&vote, demand[APPLE_CLPC_DCS], now), 4u);
- 	apple_clpc_ane_set_active(&ane, false);
- 	memset(demand, 0, sizeof(demand));
--	KUNIT_EXPECT_FALSE(test, apple_clpc_ane_input_demand(clpc, demand));
-+	KUNIT_EXPECT_FALSE(test, apple_clpc_ane_input_demand(clpc, demand, &running));
- 	KUNIT_EXPECT_EQ(test, apple_clpc_vote(&vote, demand[APPLE_CLPC_DCS],
- 					      now + hold - 1), 4u);
- 	KUNIT_EXPECT_EQ(test, apple_clpc_vote(&vote, demand[APPLE_CLPC_DCS],
-@@ -3026,9 +3049,9 @@ static void apple_clpc_ane_demand_hold_test(struct kunit *test)
- 	/* A request completing before the worker runs still earns the hold. */
- 	apple_clpc_ane_set_active(&ane, true);
- 	apple_clpc_ane_set_active(&ane, false);
--	KUNIT_EXPECT_TRUE(test, apple_clpc_ane_input_demand(clpc, demand));
-+	KUNIT_EXPECT_TRUE(test, apple_clpc_ane_input_demand(clpc, demand, &running));
- 	KUNIT_EXPECT_EQ(test, demand[APPLE_CLPC_DCS], 4u);
--	KUNIT_EXPECT_FALSE(test, apple_clpc_ane_input_demand(clpc, demand));
-+	KUNIT_EXPECT_FALSE(test, apple_clpc_ane_input_demand(clpc, demand, &running));
- 	KUNIT_EXPECT_GT(test, ane.updated_ns, 0ull);
- 	KUNIT_EXPECT_EQ(test, ane.sequence, 4ull);
- 	/*
-@@ -3050,7 +3073,7 @@ static void apple_clpc_ane_demand_hold_test(struct kunit *test)
- 	clpc->ane_states[APPLE_CLPC_SOC] = clpc->hw->ane[APPLE_CLPC_SOC];
- 	memset(demand, 0, sizeof(demand));
- 	apple_clpc_ane_set_active(&ane, true);
--	KUNIT_EXPECT_TRUE(test, apple_clpc_ane_input_demand(clpc, demand));
-+	KUNIT_EXPECT_TRUE(test, apple_clpc_ane_input_demand(clpc, demand, &running));
- 	KUNIT_EXPECT_EQ(test, demand[APPLE_CLPC_DCS], 7u);
- 	KUNIT_EXPECT_EQ(test, demand[APPLE_CLPC_SOC], 3u);
- 	apple_clpc_ane_set_active(&ane, false);
-@@ -3062,12 +3085,12 @@ static void apple_clpc_ane_demand_hold_test(struct kunit *test)
- 	clpc->ane_states[APPLE_CLPC_SOC] = clpc->hw->ane[APPLE_CLPC_SOC];
- 	memset(demand, 0, sizeof(demand));
- 	apple_clpc_ane_set_active(&ane, true);
--	KUNIT_EXPECT_TRUE(test, apple_clpc_ane_input_demand(clpc, demand));
-+	KUNIT_EXPECT_TRUE(test, apple_clpc_ane_input_demand(clpc, demand, &running));
- 	KUNIT_EXPECT_EQ(test, demand[APPLE_CLPC_DCS], 6u);
- 	KUNIT_EXPECT_EQ(test, demand[APPLE_CLPC_SOC], 2u);
- 	apple_clpc_ane_set_active(&ane, false);
- 	memset(demand, 0, sizeof(demand));
--	KUNIT_EXPECT_FALSE(test, apple_clpc_ane_input_demand(clpc, demand));
-+	KUNIT_EXPECT_FALSE(test, apple_clpc_ane_input_demand(clpc, demand, &running));
- 	/* T8152 holds DCS 7 and fabric 4 while ANE work is in flight. */
- 	KUNIT_EXPECT_EQ(test, apple_clpc_hw_t8152.ane[APPLE_CLPC_DCS], 7);
- 	KUNIT_EXPECT_EQ(test, apple_clpc_hw_t8152.ane[APPLE_CLPC_SOC], 4);
-@@ -3076,12 +3099,12 @@ static void apple_clpc_ane_demand_hold_test(struct kunit *test)
- 	clpc->ane_states[APPLE_CLPC_SOC] = clpc->hw->ane[APPLE_CLPC_SOC];
- 	memset(demand, 0, sizeof(demand));
- 	apple_clpc_ane_set_active(&ane, true);
--	KUNIT_EXPECT_TRUE(test, apple_clpc_ane_input_demand(clpc, demand));
-+	KUNIT_EXPECT_TRUE(test, apple_clpc_ane_input_demand(clpc, demand, &running));
- 	KUNIT_EXPECT_EQ(test, demand[APPLE_CLPC_DCS], 7u);
- 	KUNIT_EXPECT_EQ(test, demand[APPLE_CLPC_SOC], 4u);
- 	apple_clpc_ane_set_active(&ane, false);
- 	memset(demand, 0, sizeof(demand));
--	KUNIT_EXPECT_FALSE(test, apple_clpc_ane_input_demand(clpc, demand));
-+	KUNIT_EXPECT_FALSE(test, apple_clpc_ane_input_demand(clpc, demand, &running));
- }
- 
- static void apple_clpc_ane_cluster_test(struct kunit *test)
-@@ -3113,6 +3136,7 @@ static void apple_clpc_ane_states_test(struct kunit *test)
- 	struct apple_clpc_ane ane = {};
- 	unsigned int demand[APPLE_CLPC_RAILS] = { 5, 2 };
- 	int states[APPLE_CLPC_RAILS] = { 4, 3 };
-+	bool running;
- 
- 	KUNIT_ASSERT_NOT_NULL(test, clpc);
- 	clpc->hw = &apple_clpc_hw_t8140;
-@@ -3120,7 +3144,7 @@ static void apple_clpc_ane_states_test(struct kunit *test)
- 	spin_lock_init(&ane.lock);
- 	apple_clpc_ane_states_set(clpc, states);
- 	apple_clpc_ane_set_active(&ane, true);
--	KUNIT_EXPECT_TRUE(test, apple_clpc_ane_input_demand(clpc, demand));
-+	KUNIT_EXPECT_TRUE(test, apple_clpc_ane_input_demand(clpc, demand, &running));
- 	/* ANE cannot lower a concurrent CPU/GPU request. */
- 	KUNIT_EXPECT_EQ(test, demand[APPLE_CLPC_DCS], 5u);
- 	KUNIT_EXPECT_EQ(test, demand[APPLE_CLPC_SOC], 3u);
-@@ -3137,6 +3161,7 @@ static void apple_clpc_ane_no_provider_test(struct kunit *test)
- 	struct apple_clpc_ane *ane = NULL;
- 	unsigned int demand[APPLE_CLPC_RAILS] = {};
- 	struct device dev = {};
-+	bool running;
- 
- 	KUNIT_ASSERT_NOT_NULL(test, clpc);
- 	KUNIT_EXPECT_EQ(test, apple_clpc_ane_get(&dev, &ane), 0);
-@@ -3144,7 +3169,7 @@ static void apple_clpc_ane_no_provider_test(struct kunit *test)
- 	apple_clpc_ane_set_active(ane, true);
- 	apple_clpc_ane_set_active(ane, false);
- 	apple_clpc_ane_put(ane);
--	KUNIT_EXPECT_FALSE(test, apple_clpc_ane_input_demand(clpc, demand));
-+	KUNIT_EXPECT_FALSE(test, apple_clpc_ane_input_demand(clpc, demand, &running));
- 	KUNIT_EXPECT_EQ(test, demand[APPLE_CLPC_DCS], 0u);
- 	KUNIT_EXPECT_EQ(test, demand[APPLE_CLPC_SOC], 0u);
- }
-@@ -3415,6 +3440,7 @@ static void apple_clpc_t8142_policy_test(struct kunit *test)
- 	struct apple_clpc_gpu *gpu = kzalloc_obj(*gpu);
- 	unsigned int demand[APPLE_CLPC_RAILS] = {};
- 	struct apple_clpc_ane ane = {};
-+	bool running;
- 
- 	KUNIT_ASSERT_NOT_NULL(test, clpc);
- 	KUNIT_ASSERT_NOT_NULL(test, gpu);
-@@ -3442,7 +3468,7 @@ static void apple_clpc_t8142_policy_test(struct kunit *test)
- 	clpc->ane_states[APPLE_CLPC_SOC] = clpc->hw->ane[APPLE_CLPC_SOC];
- 
- 	apple_clpc_ane_set_active(&ane, true);
--	KUNIT_EXPECT_TRUE(test, apple_clpc_ane_input_demand(clpc, demand));
-+	KUNIT_EXPECT_TRUE(test, apple_clpc_ane_input_demand(clpc, demand, &running));
- 	KUNIT_EXPECT_EQ(test, demand[APPLE_CLPC_DCS], 7u);
- 	KUNIT_EXPECT_EQ(test, demand[APPLE_CLPC_SOC], 3u);
- 
-diff --git a/tools/asahi/clpc-gpu-demand-tests.py b/tools/asahi/clpc-gpu-demand-tests.py
-index 11eed51f4151..2004bc816750 100644
---- a/tools/asahi/clpc-gpu-demand-tests.py
-+++ b/tools/asahi/clpc-gpu-demand-tests.py
-@@ -706,6 +706,29 @@ static void check_t6050_ane(void) {
-  jiffies=3040; apple_clpc_sample(&c); assert(published==0 && c.last_reason==0 && queued_idle);
- }
- 
-+// T6050 GPU work beside a running ANE request lifts fabric to gpu_max (3)
-+// whatever the GPU busy share; an ANE request that finished before the
-+// sample, or the low-power profile, keeps the ANE's fabric 2.
-+static void check_t6050_gpu_ane(void) {
-+ struct apple_clpc_gpu gpu={0};
-+ struct apple_clpc_ane ane={0};
-+ struct apple_clpc c={.hw=&t6050_dt_hw,.has_pmc=true,.agent=1,.mask=3,.gpu=&gpu,.ane=&ane};
-+ c.ane_states[APPLE_CLPC_DCS]=c.hw->ane[APPLE_CLPC_DCS];
-+ c.ane_states[APPLE_CLPC_SOC]=c.hw->ane[APPLE_CLPC_SOC];
-+ read_error=vote_error=0; pmgr_status=0; pmp_floor=0; published=~0u;
-+ gpu.busy_valid=true; gpu.busy=100;
-+ jiffies=7000; apple_clpc_sample(&c); assert(published==0 && c.last_reason==0);
-+ gpu.active=true; ane.active=true; jiffies=7004; apple_clpc_sample(&c);
-+ assert(published==0x36 && c.last_reason==34 && gpu.level==0);
-+ gpu.active=ane.active=false; jiffies=7100; apple_clpc_sample(&c); assert(published==0);
-+ gpu.active=true; ane.pending=true; jiffies=7104; apple_clpc_sample(&c);
-+ assert(published==0x26 && c.last_reason==34 && !ane.pending);
-+ gpu.active=false; jiffies=7200; apple_clpc_sample(&c); assert(published==0);
-+ c.low_power=true; gpu.active=true; ane.active=true; jiffies=7204; apple_clpc_sample(&c);
-+ assert(published==0x26 && c.last_reason==34);
-+ gpu.active=ane.active=false; jiffies=7300; apple_clpc_sample(&c); assert(published==0);
-+}
-+
- // T8152 ANE work holds DCS 7 and fabric 4 while it runs, sees a sub-sample
- // request once, and releases after HOLD_MS.
- static void check_t8152_ane(void) {
-@@ -1105,10 +1128,11 @@ int main(void) {
-  check_t8140_dense();
-  check_t8140_ane();
-  check_t6050_ane();
-+ check_t6050_gpu_ane();
-  check_t8152_ane();
-  check_low_power();
-  check_t6040_ane();
-- puts("PASS: T6040, T6041 and T8132 host demand; DT GPU busy share and down-step hold; T8140/T604x ANE, streaming, dense work, read errors and PMP backoff; idle release");
-+ puts("PASS: T6040, T6041 and T8132 host demand; DT GPU busy share and down-step hold; T8140/T604x ANE, T6050 GPU beside running ANE, streaming, dense work, read errors and PMP backoff; idle release");
- }
- '''
-     code = code.replace('#define APPLE_PMC_RAIL_SHIFT(r) ((r)*8)', rail_shift)
-@@ -1117,8 +1141,14 @@ int main(void) {
-         for name, text in [
-             ('fixed', code),
-             ('omit-host-demand', code.replace('if (apple_clpc_gpu_input_demand(clpc->hw, clpc->gpu, demand))',
--                                              'if (false && apple_clpc_gpu_input_demand(clpc->hw, clpc->gpu, demand))')),            ('omit-ane-demand', code.replace('if (apple_clpc_ane_input_demand(clpc, demand))',
--                                             'if (false && apple_clpc_ane_input_demand(clpc, demand))')),
-+                                              'if (false && apple_clpc_gpu_input_demand(clpc->hw, clpc->gpu, demand))')),            ('omit-ane-demand', code.replace('if (apple_clpc_ane_input_demand(clpc, demand, &ane_running))',
-+                                             'if (false && apple_clpc_ane_input_demand(clpc, demand, &ane_running))')),
-+            ('gpu-ane-lift-omitted', code.replace('if ((reason & APPLE_CLPC_REASON_HOST_GPU) && ane_running &&\n\t\t    !READ_ONCE(clpc->low_power))',
-+                                                  'if (false)')),
-+            ('gpu-ane-lift-on-finished-ane', code.replace('&& ane_running &&',
-+                                                          '&& (reason & APPLE_CLPC_REASON_ANE) &&')),
-+            ('gpu-ane-lift-in-low-power', code.replace('if ((reason & APPLE_CLPC_REASON_HOST_GPU) && ane_running &&\n\t\t    !READ_ONCE(clpc->low_power))',
-+                                                       'if ((reason & APPLE_CLPC_REASON_HOST_GPU) && ane_running)')),
-             ('omit-ane-cluster', code.replace('apple_clpc_ane_cluster(clpc, reason & APPLE_CLPC_REASON_ANE, now);',
-                                               '(void)apple_clpc_ane_cluster;')),
-             ('ane-cluster-no-hold', code.replace('if (time_before(now, clpc->ane_until))',
 -- 
 2.56.1
 

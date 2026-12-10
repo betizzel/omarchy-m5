@@ -1,7 +1,7 @@
-From f640ef2d93859b3f5eadba1e4ca178ccf47e6045 Mon Sep 17 00:00:00 2001
+From aac6b56517e100a8ca8b27ae085bae2cd574dba5 Mon Sep 17 00:00:00 2001
 From: FatBoy721 <203330788+FatBoy721@users.noreply.github.com>
 Date: Fri, 13 Nov 2026 13:30:00 -0500
-Subject: [PATCH 03/15] arm64: dts: apple: t6050-j714s: Describe the HDMI port
+Subject: [PATCH 03/11] arm64: dts: apple: t6050-j714s: Describe the HDMI port
 
 The J714s HDMI port: dcpext3 -> the atc3 display crossbar -> ATC3 as a fixed
 four-lane DP PHY (the J714sAP ADT has no usb-drd3) -> the on-board DP-to-HDMI
@@ -143,19 +143,19 @@ index 000000000000..7677e05b0d6f
 +	/delete-property/ resets;
 +};
 diff --git a/arch/arm64/boot/dts/apple/t6050-j714s.dts b/arch/arm64/boot/dts/apple/t6050-j714s.dts
-index 9deba478ffa7..6bce00b21b84 100644
+index 1b35a823c47c..6ae8aad8d4f2 100644
 --- a/arch/arm64/boot/dts/apple/t6050-j714s.dts
 +++ b/arch/arm64/boot/dts/apple/t6050-j714s.dts
-@@ -826,6 +826,9 @@ &aop_audio {
+@@ -800,6 +800,9 @@ &aop_audio {
  	dma-names = "cout", "cin", "spkr", "sense", "hpai";
  };
  
 +/* HDMI, through ATC3 and the on-board DP-to-HDMI converter */
 +#include "t6050-j714s-hdmi.dtsi"
 +
- /*
-  * The camera has no light the kernel drives here; the DCP draws the software indicator while
-  * the camera streams. DRM owns swap slots 0 and 1 on this DCP (no apple,iomfb-surfaces), so
+ &aop_accel {
+ 	label = "accel-base";
+ };
 -- 
 2.56.1
 

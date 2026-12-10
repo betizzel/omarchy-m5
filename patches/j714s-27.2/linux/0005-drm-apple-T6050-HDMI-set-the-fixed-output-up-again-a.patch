@@ -1,7 +1,7 @@
-From 156504e446fb076d160320e6f6c0b2afcada55cd Mon Sep 17 00:00:00 2001
+From 05f75056a51d77b2b0918a524420f8db003c2d36 Mon Sep 17 00:00:00 2001
 From: FatBoy721 <203330788+FatBoy721@users.noreply.github.com>
 Date: Mon, 16 Nov 2026 21:13:51 -0500
-Subject: [PATCH 05/15] drm/apple: T6050 HDMI: set the fixed output up again
+Subject: [PATCH 05/11] drm/apple: T6050 HDMI: set the fixed output up again
  after a system sleep
 
 After an s2idle on the J714s with a display on the HDMI port the display
@@ -70,10 +70,10 @@ Signed-off-by: FatBoy721 <203330788+FatBoy721@users.noreply.github.com>
  2 files changed, 18 insertions(+), 6 deletions(-)
 
 diff --git a/drivers/gpu/drm/apple/dcp-fabric.c b/drivers/gpu/drm/apple/dcp-fabric.c
-index 048cfb97a5b2..55500ffcac43 100644
+index 5895901ec44b..03bf48b13aa0 100644
 --- a/drivers/gpu/drm/apple/dcp-fabric.c
 +++ b/drivers/gpu/drm/apple/dcp-fabric.c
-@@ -1494,12 +1494,14 @@ void dcp_fabric_hdmi_resume(struct apple_dcp *dcp)
+@@ -1534,12 +1534,14 @@ void dcp_fabric_hdmi_resume(struct apple_dcp *dcp)
  }
  
  /*
@@ -93,10 +93,10 @@ index 048cfb97a5b2..55500ffcac43 100644
  static void dcp_fixed_hdmi_reinit_locked(struct apple_dcp *dcp, const char *why)
  {
 diff --git a/drivers/gpu/drm/apple/dcp.c b/drivers/gpu/drm/apple/dcp.c
-index cabd032bfe86..895cbd2b40a1 100644
+index f56ee4be57cb..36601ed3742a 100644
 --- a/drivers/gpu/drm/apple/dcp.c
 +++ b/drivers/gpu/drm/apple/dcp.c
-@@ -13651,8 +13651,18 @@ static int dcp_platform_resume(struct device *dev)
+@@ -14647,8 +14647,18 @@ static int dcp_platform_resume(struct device *dev)
  	if (dcp_is_external_h17p(dcp))
  		dcp_typec_route_unpark(dcp);
  	dcp_enable_typec_work(dcp);

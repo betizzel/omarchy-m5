@@ -1,7 +1,7 @@
-From 40955d8bda13e83a91716155dcd5d7da676ea533 Mon Sep 17 00:00:00 2001
+From 95b598fde5c138c7d93c516ebf38cb054869daa0 Mon Sep 17 00:00:00 2001
 From: Julian Arango <95070226+ja-818@users.noreply.github.com>
 Date: Sun, 22 Nov 2026 21:46:25 -0500
-Subject: [PATCH 07/15] arm64: dts: apple: t6050-j716s: front camera
+Subject: [PATCH 07/11] arm64: dts: apple: t6050-j716s: front camera
 
 The J716s's camera: the shared T6050 ISP description (as upstream's
 J714s's eic), presets 1920x1080 and 1280x720 on config 5, and
@@ -21,13 +21,13 @@ Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
  1 file changed, 43 insertions(+)
 
 diff --git a/arch/arm64/boot/dts/apple/t6050-j716s.dts b/arch/arm64/boot/dts/apple/t6050-j716s.dts
-index 210392729366..7d7bdce70c8b 100644
+index 081a1bc528e5..8e377a7269d1 100644
 --- a/arch/arm64/boot/dts/apple/t6050-j716s.dts
 +++ b/arch/arm64/boot/dts/apple/t6050-j716s.dts
-@@ -728,3 +728,46 @@ &clpc {
- 
- /* The GPU and the internal panel, for the boot loader's handoff */
- #include "t6050-j716s-gpu-panel.dtsi"
+@@ -1043,3 +1043,46 @@ &clpc {
+ &aop_accel {
+ 	label = "accel-base";
+ };
 +
 +&isp0 {
 +	/*
