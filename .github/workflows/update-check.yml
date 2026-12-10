@@ -76,11 +76,15 @@ jobs:
           set -euo pipefail
           cd "$RUNNER_TEMP/img"
           sudo apt-get -qq update && sudo apt-get -qq install -y btrfs-progs >/dev/null
+          # The image's root filesystem is sized to its contents; a Mac's has the rest of the disk. Give it
+          # room for an update's downloads and new packages (Omarchy 4.6.1 filled it, run 48632792388).
+          truncate -s +8G root.img
           root=$(sudo losetup -fP --show root.img); boot=$(sudo losetup -fP --show boot.img)
           echo "root device $root, boot device $boot"
           sudo blkid "$root" "$boot" || true
           sudo mkdir -p /mnt/sys
           sudo mount -o subvol=@ "$root" /mnt/sys
+          sudo btrfs filesystem resize max /mnt/sys >/dev/null && df -h /mnt/sys | tail -1
           sudo mount "$boot" /mnt/sys/boot || echo "boot.img not mounted at /boot"
           for d in proc sys dev dev/pts run; do sudo mkdir -p /mnt/sys/$d; done
           sudo mount -t proc proc /mnt/sys/proc
