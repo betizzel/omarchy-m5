@@ -47,6 +47,16 @@ Totals: 16 old patches -> 13 kept. 3 dropped as upstream: 0009 (#3419), 0010 (#3
 Ported commits keep the original author, date and message. Each adapted one has a
 "[r29 port: ...]" line saying what changed.
 
+### ANE patches on top of v272-29
+
+| New | Change | Upstream commit |
+| --- | --- | --- |
+| 0016 | Set up both T6050 ANE engine bridges at power-up when the DT supplies the xl window | `6941b4a89548` (cleanup context refreshed around `free_irq`) |
+| 0017 | Add the xl window to the shared T6050 ANE node | `5f7173c8b5aa` |
+| 0018 | Add the same window to the J775c's separate ANE node | `7f74912e9c1f` |
+
+All three are by vlad (tully-8888), from [aurora-silicon/linux #3964](https://github.com/aurora-silicon/linux/pull/3964).
+
 ### #4286
 
 - State on 2026-12-04: open, not reviewed by a maintainer. The project's automated reviewer
