@@ -2,6 +2,12 @@
 
 Pull requests and issues on this repo: what came in, what we did, where it stands. Newest first.
 
+## 2026-12-11: v272-29 test boot
+
+| Item | Who | What happened | State |
+| --- | --- | --- | --- |
+| Kernel v272-29 (main adfbed8fafe0, 11 patches, 539c286) | this repo; upstream aurora-silicon/linux | Booted on our J714s with the owner: Wi-Fi, desktop, Touch ID, camera and camera dot, lid sleep, ANE node (`/dev/accel/accel0`, probe only), `busy CPU floor: DCS 6, fabric 2`, no other failed units. Speakers: the speakerguardd self-check fails on every run, so the speakers stay at the kernel's floor. The speaker PCM (`hw:AppleJ714,1`, S24_LE, 6 channels) reaches PREPARED but never starts (hw_ptr 0, write EIO). The J714s sound and AOP audio DT nodes are the same as v272-28's apart from new AOP accel/gyro nodes (#4441); unbinding those did not help. Rolled back to v272-28 by reinstalling its package (UKI and m1n1 DTBs), speakers protected again | not published; the cause is in the upstream audio changes after b32acf0b7844, to be narrowed down |
+
 ## 2026-11-27 to 2026-11-28: #35 to #37
 
 | Item | Who | What happened | State |
