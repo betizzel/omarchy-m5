@@ -2,6 +2,15 @@
 
 Newest first. The full work notes are in [work/](work/).
 
+**2026-12-12, through `omarchy update`:** **Kernel v272-29 and a new speaker stack.** v272-29 is current upstream
+(main adfbed8fafe0, 11 patches). It needs the new **speakerguardd-v2 1.0.0alpha.2**: upstream's kernel now refuses a
+speaker grant after anything else changes the speaker routing, and the old self-check did exactly that, so on v272-29
+it fails and the speakers stay at the kernel's safe floor. Our repo now serves upstream's current speakerguardd-v2 and
+aurora-speaker-upgrade, plus PipeWire 1.6.12 with Aurora's speaker patches, which the new speakerguardd needs. On our
+J714s on v272-29: speakers protected and playing, microphone, Touch ID, camera, Wi-Fi, lid sleep. **Run `bash enable`
+once more, then `omarchy update`** ([Get updates](../README.md#get-updates)): the older script keeps the speaker
+packages pinned, so without it the speakers stay silent on v272-29 until you do.
+
 **2026-12-10, through `omarchy update`:** **`omarchy update` works again.** Since upstream's `hyprgraphics 0.8.0`
 (2026-12-07) the update stopped with "breaks dependency 'libhyprgraphics.so=6-64' required by hyprland-m5"
 ([#43](https://github.com/betizzel/omarchy-m5/issues/43)); nothing was changed. **hyprland-m5 0.57.2-6** is

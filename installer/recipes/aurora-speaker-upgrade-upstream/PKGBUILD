@@ -1,29 +1,37 @@
-# aurora-silicon/alarm-aurora packages/aurora-speaker-upgrade (282881f37c86, pkgrel 0.15),
-# pinned to the same speakerguardd v2 commit as ../speakerguardd-v2-upstream (04169c44).
-# Collects this Mac's speaker tuning (macOS System volume read only, or the IPSW) and
-# switches the dual-interface kernel to speakerguardd v2. See ../speakerguardd-v2-upstream/README.md.
+# omarchy-m5: aurora-silicon/alarm-aurora packages/aurora-speaker-upgrade (31db547914, pkgrel 0.41),
+# co-pinned with ../speakerguardd-v2-upstream (b9a33b4c), unchanged except pkgrel 41.1: the
+# images shipped 0.1-16, which sorts above upstream's 0.41.
+#
 pkgname=aurora-speaker-upgrade
 pkgver=0.1
-pkgrel=16
-pkgdesc='Move the speakers to speakerguardd v2 with this Mac'"'"'s own tuning (preview, ships disabled; the legacy protection stays the default, --revert goes back)'
+pkgrel=41.1
+pkgdesc='Move the speakers to speakerguardd v2 with the pinned macOS restore image'"'"'s tuning and this Mac'"'"'s calibration (enabled by preset; a refused Mac keeps its speakers at the kernel floor)'
 arch=('any')
-
+groups=('aurora-platform-apple-silicon')
 url='https://github.com/aurora-silicon/speakerguardd/tree/v2/packaging/upgrade'
 license=('MIT')
-_commit=04169c4470650f8e2554db70d4072fb92e484138
+_commit=b9a33b4ca07fc2826ba737204ab1c40de4399ef9
 makedepends=('git' 'make' 'python' 'python-cryptography')
 depends=('python' 'python-cryptography' 'util-linux' 'alsa-utils' 'systemd')
-# The switch needs speakerguardd v2; without it the tool refuses and the
-# legacy protection keeps the speakers.
+# The switch needs speakerguardd v2, the only speaker stack; aurora-audio
+# depends on both. Neither v2 nor lzfse (packages/lzfse) can be a hard
+# dependency here: both are in-tree, and the CI builds this package against
+# the stock ALARM repositories (makepkg --syncdeps). Aurora images install
+# them (scripts/build-image). Without them the tool refuses and the speakers
+# stay at the kernel's floor.
 optdepends=('speakerguardd-v2: the protection it switches to'
-            'lzfse: route 2 (Apple'"'"'s restore image) and LZFSE-compressed macOS files')
-source=("speakerguardd::git+https://github.com/aurora-silicon/speakerguardd.git#commit=$_commit")
-sha256sums=('SKIP')
+            'lzfse: reading the pinned macOS restore image (required for a switch)')
+install=aurora-speaker-upgrade.install
+source=("speakerguardd::git+https://github.com/aurora-silicon/speakerguardd.git#commit=$_commit"
+        90-aurora-speaker-upgrade.preset)
+sha256sums=('SKIP'
+            'ac43089ef4b51e7d44fa2b071b4a5a5e620b75d528500433607ad7de371cda45')
 check() {
   cd speakerguardd
   python3 -I -m unittest discover -s packaging/upgrade/tests
 }
 package() {
+  install -Dm644 90-aurora-speaker-upgrade.preset "$pkgdir/usr/lib/systemd/system-preset/90-aurora-speaker-upgrade.preset"
   cd speakerguardd
   make -C packaging/upgrade install DESTDIR="$pkgdir" PREFIX=/usr UNITDIR=/usr/lib/systemd/system V2UNIT=speakerguardd-v2.service
   # speakerguardd-v2 installs its helpers in /usr/lib/speakerguardd-v2 on Arch

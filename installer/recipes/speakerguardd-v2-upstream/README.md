@@ -1,22 +1,34 @@
 # speakerguardd v2 for the J714s image
 
-**Status (2026-11-13): both packages built on ush (speakerguardd-v2 in an Arch Linux ARM container
-under qemu, `check()` passed; aurora-speaker-upgrade `any`, 37 upgrade tests passed) and in the
-omarchy-j714s 2 package set (`installer/patches-j714s-r2`). Nothing installed on a Mac yet, no
-tuning collected, speakers not played.**
+**Status (2026-12-12): speakerguardd-v2 1.0.0alpha.2-25.1, aurora-speaker-upgrade 0.1-41.1 and
+PipeWire 1.6.12-1.5 (`../pipewire-aurora`) built on ush and run on our J714s on kernels v272-28 and
+v272-29: the self-check passes, protection is granted while a stream plays, the mic records, and
+speakersafetyd and speakerguardd 0.1 stay off.**
 
-Two recipes, both pinned to aurora-silicon/speakerguardd `v2` at
-[`04169c44`](https://github.com/aurora-silicon/speakerguardd/commit/04169c4470650f8e2554db70d4072fb92e484138),
-the pin aurora-silicon/alarm-aurora 282881f moved to:
+Two recipes, both pinned to aurora-silicon/speakerguardd at
+[`b9a33b4c`](https://github.com/aurora-silicon/speakerguardd/commit/b9a33b4ca07fc2826ba737204ab1c40de4399ef9),
+the pin aurora-silicon/alarm-aurora 31db547914 carries:
 
 | Recipe | From | Changes |
 | --- | --- | --- |
-| `speakerguardd-v2` 1.0.0alpha.1-41.1 (aarch64) | aurora-silicon/alarm-aurora `packages/speakerguardd-v2` at 282881f37c86 (pkgrel 41) | `pipewire-speaker-graph>=2` and `aurora-audio` dropped from depends (PKGBUILD says why; the image has aurora-audio 4.1.aurora3 anyway) |
-| `aurora-speaker-upgrade` 0.1-16 (any) | the same repo's `packages/aurora-speaker-upgrade` (0.15) | same pin; not in Aurora's package group |
+| `speakerguardd-v2` 1.0.0alpha.2-25.1 (aarch64) | alarm-aurora `packages/speakerguardd-v2` at 31db547914 (pkgrel 25) | pkgrel; upstream's packaging README installed as `README.alarm-aurora.md`; `legacy-gate.conf` (below) |
+| `aurora-speaker-upgrade` 0.1-41.1 (any) | the same repo's `packages/aurora-speaker-upgrade` (0.41) | pkgrel only: the images shipped 0.1-16, which sorts above upstream's 0.1-0.41 |
 
-Since bd2b2099 (the previous pin): #169/#175 bind the LSID sense source over the engine page
-(appended header words; `sgv2-telemetry.py` reads the earlier fields unchanged) and #173
-re-attests parity.json at voicing law a8c2a491. The units and session scripts are unchanged.
+Its depends are upstream's: `pipewire-speaker-graph>=3` comes from our PipeWire build
+(`../pipewire-aurora`, alarm-aurora's patches 1000-1015 on ALARM 1.6.12), and Omarchy's
+aurora-audio 4.1.aurora4 meets `aurora-audio>=4.1.aurora2-11`.
+
+**Why this update (2026-12-11):** kernel v272-29 includes aurora-silicon/linux #3212, which refuses
+the next speaker grant after another file writes "Speaker Playback Mux". The 04169c44 self-check
+set the mux with a separate `amixer` call, so its own grant was refused and the speaker PCM never
+started. speakerguardd 6c102ff861 routes the mux on the owner's file; it is in this pin.
+
+**legacy-gate.conf:** upstream removed this drop-in in 4e690a85 because its own aurora-audio
+replaces speakersafetyd and speakerguardd 0.1. Omarchy's aurora-audio still depends on both, so
+this package puts the gate back on their units. Upstream's gate answers `legacy` with no, so they
+never start: speakerguardd v2 or the kernel's floor holds the speakers.
+
+## History: the first packaging (2026-11-13, pin 04169c44)
 
 ## How the image runs it
 

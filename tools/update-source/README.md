@@ -2,8 +2,9 @@
 
 A signed pacman repository on the release [`repo-aarch64`](https://github.com/betizzel/omarchy-m5/releases/tag/repo-aarch64).
 It serves our tested builds of the J714s boot and graphics packages: `linux-aurora`, `omarchy-aurora-firmware`,
-`m1n1-aurora`, `hyprland-m5`, `mesa-aurora` and `vulkan-aurora` (since 2026-11-27), `aurora-sep` (since 2026-11-29), plus the optional
-`omarchy-brightness-auto` and `wluma`. With it on, `omarchy update` brings new J714s builds like any other
+`m1n1-aurora`, `hyprland-m5`, `mesa-aurora` and `vulkan-aurora` (since 2026-11-27), `aurora-sep` (since 2026-11-29),
+the speaker stack `speakerguardd-v2`, `aurora-speaker-upgrade` and PipeWire with alarm-aurora's speaker patches
+(since 2026-12-12), plus the optional `omarchy-brightness-auto` and `wluma`. With it on, `omarchy update` brings new J714s builds like any other
 package, with no manual `pacman -U`.
 
 ## Turn it on (once, on the Mac)
@@ -25,6 +26,10 @@ the M5 Pro. The new run unpins them and installs the GPU build (e705eca833f).
 (`apple_sep`) until the owner opts in, because this kernel's driver ignores the old read-only options and always
 opens the Secure Enclave's storage writable ([#39](https://github.com/betizzel/omarchy-m5/issues/39)). If Touch ID
 is already set up, your opt-in file in `/etc/modprobe.d/` stays in charge and nothing changes.
+
+**Turned it on before 2026-12-12?** Run `bash enable` once more. The older script kept `speakerguardd-v2` and
+`aurora-speaker-upgrade` pinned. Kernel v272-29 needs the new speakerguardd-v2: with the old one, the speaker
+self-check fails and the speakers stay at the kernel's safe floor (quiet, no harm). The new script serves both.
 
 **Turned it on before 2026-12-10?** Run `bash enable` once more to get Omarchy 4.6. The images pin `omarchy` and
 `omarchy-settings` at 4.5, and the older script kept that pin. 4.6 replaces the SDDM login screen with greetd; it

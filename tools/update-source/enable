@@ -3,7 +3,8 @@
 #
 # After this, `omarchy update` installs our tested builds of the J714s boot and graphics packages
 # (linux-aurora, omarchy-aurora-firmware, m1n1-aurora, hyprland-m5, mesa-aurora, vulkan-aurora,
-# aurora-sep) from
+# aurora-sep, speakerguardd-v2, aurora-speaker-upgrade, and PipeWire with alarm-aurora's speaker
+# patches) from
 # https://github.com/betizzel/omarchy-m5/releases/tag/repo-aarch64, signed with key
 # E86FAF980FDC450871B7EA99FCA533429F69AE22.
 #
@@ -26,9 +27,10 @@ BASE=https://github.com/betizzel/omarchy-m5/releases/download/repo-aarch64
 SNIPPET=/etc/pacman.d/omarchy-m5.conf
 CONF=/etc/pacman.conf
 MARKER="Include = $SNIPPET"
-SERVED=(linux-aurora omarchy-aurora-firmware m1n1-aurora hyprland-m5 mesa-aurora vulkan-aurora aurora-sep)
+SERVED=(linux-aurora omarchy-aurora-firmware m1n1-aurora hyprland-m5 mesa-aurora vulkan-aurora aurora-sep
+        speakerguardd-v2 aurora-speaker-upgrade)
 # The image's other pins (release 10's pacman.conf minus SERVED and RELEASED).
-PINNED=(aurora-speaker-upgrade libfprint-aurora omarchy-mac omarchy-mac-boot speakerguardd-v2 uboot-aurora)
+PINNED=(libfprint-aurora omarchy-mac omarchy-mac-boot uboot-aurora)
 # Pins the images carry that are lifted once their new versions ran on a J714s: Omarchy 4.6
 # (greetd login screen) on 2026-12-10, with firmware j714s16-6 and hyprland-m5 0.57.2-6.
 RELEASED=(omarchy omarchy-settings)
