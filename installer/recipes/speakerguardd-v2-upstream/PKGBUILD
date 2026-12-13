@@ -1,6 +1,6 @@
-# omarchy-m5: aurora-silicon/alarm-aurora packages/speakerguardd-v2 (31db547914, pkgrel 25,
-# pin b9a33b4c) unchanged except:
-#   - pkgrel 25.1;
+# omarchy-m5: aurora-silicon/alarm-aurora packages/speakerguardd-v2 (16919de2d4, pkgrel 26,
+# pin c7c47c81) unchanged except:
+#   - pkgrel 26.1;
 #   - the packaging README is sourced as README.alarm-aurora.md (README.md here is ours);
 #   - legacy-gate.conf (this directory) goes on speakersafetyd and speakerguardd 0.1, which
 #     Omarchy's aurora-audio still depends on: upstream's gate answers `legacy` with no, so
@@ -15,12 +15,12 @@
 pkgbase=speakerguardd-v2
 pkgname=('speakerguardd-v2')
 pkgver=1.0.0alpha.2
-pkgrel=25.1
+pkgrel=26.1
 # Pin (speakerguardd main after v1.0.0-alpha.2: speakerguardd#200, #212, #213,
 # #215, #225, #226, #228, #229, #231, #232, #234, #236, #238, #239, #240,
 # #241, #242, #243, #244, #246, #248, #249, #250, #251, #252, #218, #262, #265, #266, #268, #270, #324, #325, #269, #326, #327, #328, #329, #331, #333, #332, #330, #336, #337, #338, #340, #345, #348, #350, #347, #301, #353, #342, #357, #354, #359, #204, #356, #362, #366, #364, #367, #368, #369, #370, #372, #373, #374, #375, #376, #377, #384, #382, #385): the one place to move (with the first sha256sums
 # entry and sources.json speakerguardd-v2).
-_commit=b9a33b4ca07fc2826ba737204ab1c40de4399ef9
+_commit=c7c47c818ec2c19876e7ee89e23fff2d29cfd27d
 _src=speakerguardd-$_commit
 pkgdesc='In-graph speaker protection for Apple Silicon Macs (speakerguardd 1.0)'
 arch=('aarch64')
@@ -31,7 +31,7 @@ makedepends=('rust' 'cargo' 'python')
 source=("$pkgbase-$_commit.tar.gz::https://codeload.github.com/aurora-silicon/speakerguardd/tar.gz/$_commit"
         README.alarm-aurora.md
         legacy-gate.conf)
-sha256sums=('392f83dae69c1817bebb3a0bfd0dc330a4206713476e68b8389cca1ff9a563ee'
+sha256sums=('f58c6eac01441ee32187f285f6bbc9076d9a932fa76f9d93f2c263b98fe5a44e'
             'da2d4dcf2999ada7753dd64ed01574f80490c8bcb031f94a0765ca7b20ca3590'
             '668836fd6b5c0d7ef386730b07d50d8aedd4e6f3874d4af6c4ae8f0a0e6effa5')
 # The crates this package ships; the rig and benchmark crates stay out.

@@ -31,6 +31,10 @@ is already set up, your opt-in file in `/etc/modprobe.d/` stays in charge and no
 `aurora-speaker-upgrade` pinned. Kernel v272-29 needs the new speakerguardd-v2: with the old one, the speaker
 self-check fails and the speakers stay at the kernel's safe floor (quiet, no harm). The new script serves both.
 
+**Want omacom's omarchy-mac 0.2.13 (since 2026-12-12)?** Run `bash enable` once more. The older script kept
+`omarchy-mac` pinned; the new one lifts that pin (faster disk writeback, the Touch ID re-arm helper). Nothing breaks
+if you skip it. `omarchy-mac-boot` stays pinned.
+
 **Turned it on before 2026-12-10?** Run `bash enable` once more to get Omarchy 4.6. The images pin `omarchy` and
 `omarchy-settings` at 4.5, and the older script kept that pin. 4.6 replaces the SDDM login screen with greetd; it
 needs firmware j714s16-6 for the M5 display settings on that screen, and `omarchy update` installs both together.

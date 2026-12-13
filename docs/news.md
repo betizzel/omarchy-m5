@@ -2,6 +2,24 @@
 
 Newest first. The full work notes are in [work/](work/).
 
+**2026-12-12, through `omarchy update`:** **Release 12: everyone's current work in one update.**
+- **Kernel v272-30**: current upstream (main b45f1673, the commit alarm-aurora pins as linux-aurora 59), 9 patches
+  left. New from upstream: the low-power microphone ring (#5137, Ryan Murray), HDMI crossbar routes restored after
+  s2idle (#5667, vlad), and the J714s camera now uses its green LED as the indicator (#5169).
+- **Aura aurora26** (b20 at faaeed17): the HDMI port's fixed route next to the internal display (#674, Alex
+  Castellano) and the 26B123 G17S GPU build upstream (#668, Rolando Trevino), which replaces one of our patches.
+- **Mesa b55088aa4ee**: omacom's current edge build; glmark2 and the Vulkan checks equal to a6853 on the M5 Pro.
+- **Speakers**: upstream's speakerguardd-v2 26 and aurora-speaker-upgrade 0.42 (pin c7c47c81).
+- **omarchy-mac 0.2.13** (omacom) is no longer pinned by `bash enable`: faster disk writeback (mq-deadline scheduler,
+  smaller dirty limits) and the Touch ID re-arm helper. omarchy-mac-boot stays pinned.
+
+On our J714s with release 12: speakers protected and playing, microphone, Touch ID, camera with LED, GPU (OpenGL and
+Vulkan), no failed units. Lid sleep was not exercised in this test (the lid is set to stay awake on the charger).
+**M5 Max (J714c) owners:** v272-30 uses upstream's J714c description (its own G17C GPU and HDMI, tested by Andrea
+Ciceri and Ryan Murray, #5632-#5634). It has no SD reader, DisplayPort audio or USB-C displays yet; the headphone
+jack is still ours. If you need those, add `linux-aurora` to `IgnorePkg` before updating and tell us in an issue. Run `bash enable` once more if you
+want the omarchy-mac update; everything else arrives through `omarchy update`.
+
 **2026-12-12, through `omarchy update`:** **Kernel v272-29 and a new speaker stack.** v272-29 is current upstream
 (main adfbed8fafe0, 11 patches). It needs the new **speakerguardd-v2 1.0.0alpha.2**: upstream's kernel now refuses a
 speaker grant after anything else changes the speaker routing, and the old self-check did exactly that, so on v272-29

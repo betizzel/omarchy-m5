@@ -1,7 +1,7 @@
-From f9614ffa77d3affa5b88f4a78c78b2206ad24f4f Mon Sep 17 00:00:00 2001
+From 451f038670f1fc5c2947f6350d2db2138ff0561e Mon Sep 17 00:00:00 2001
 From: XY55bqg6iAw8ttP <132220364+XY55bqg6iAw8ttP@users.noreply.github.com>
 Date: Tue, 1 Dec 2026 06:36:22 -0500
-Subject: [PATCH 3/3] kboot: T6050: admit the M5 Max (G17C) 27.2 GPU build
+Subject: [PATCH 2/2] kboot: T6050: admit the M5 Max (G17C) 27.2 GPU build
  (26B123)
 
 The J714c on the 27.2 stub loads the second GFX/GFX1 images of
@@ -25,10 +25,10 @@ Claude-Session: https://claude.ai/code/session_01H3rUWq6LNpSpNAcw8jo4CA
  1 file changed, 21 insertions(+), 1 deletion(-)
 
 diff --git a/src/kboot_gpu.c b/src/kboot_gpu.c
-index 5b972cc9..3ea558b5 100644
+index d751ad93..fa21ae26 100644
 --- a/src/kboot_gpu.c
 +++ b/src/kboot_gpu.c
-@@ -4513,7 +4513,7 @@ static const struct {
+@@ -4563,7 +4563,7 @@ static const struct {
          u32 text, fill[8][2]; /* fw-text's size, its boot-filled ranges */
          u8 sha[32];
          char name[8], gpu; /* G17<gpu> for the log */
@@ -37,7 +37,7 @@ index 5b972cc9..3ea558b5 100644
  } t6050_gpu = {
      /* The UAT ranges (base, size), then the bounds of both roles' __DATA and SRO */
      {"gpu-region-base", "gpu-region-size", "gfx-shared-region-base", "gfx-shared-region-size",
-@@ -4597,6 +4597,26 @@ static const struct {
+@@ -4648,6 +4648,26 @@ static const struct {
         0x1f, 0x59, 0x91, 0xc1, 0xad, 0x8a, 0xfd, 0x5c, 0x07, 0xeb},
        "26C5035",
        'C'},

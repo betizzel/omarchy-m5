@@ -1,7 +1,7 @@
-From aac6b56517e100a8ca8b27ae085bae2cd574dba5 Mon Sep 17 00:00:00 2001
+From 5dcdf009fbdd2f2d5ace503f234bf6a8aaf869b3 Mon Sep 17 00:00:00 2001
 From: FatBoy721 <203330788+FatBoy721@users.noreply.github.com>
 Date: Fri, 13 Nov 2026 13:30:00 -0500
-Subject: [PATCH 03/11] arm64: dts: apple: t6050-j714s: Describe the HDMI port
+Subject: [PATCH 3/9] arm64: dts: apple: t6050-j714s: Describe the HDMI port
 
 The J714s HDMI port: dcpext3 -> the atc3 display crossbar -> ATC3 as a fixed
 four-lane DP PHY (the J714sAP ADT has no usb-drd3) -> the on-board DP-to-HDMI
@@ -143,11 +143,11 @@ index 000000000000..7677e05b0d6f
 +	/delete-property/ resets;
 +};
 diff --git a/arch/arm64/boot/dts/apple/t6050-j714s.dts b/arch/arm64/boot/dts/apple/t6050-j714s.dts
-index 1b35a823c47c..6ae8aad8d4f2 100644
+index 19e1611a638a..b2a52a51d75f 100644
 --- a/arch/arm64/boot/dts/apple/t6050-j714s.dts
 +++ b/arch/arm64/boot/dts/apple/t6050-j714s.dts
-@@ -800,6 +800,9 @@ &aop_audio {
- 	dma-names = "cout", "cin", "spkr", "sense", "hpai";
+@@ -756,6 +756,9 @@ &aop_audio {
+ 	/delete-property/ apple,lpai-indicator;
  };
  
 +/* HDMI, through ATC3 and the on-board DP-to-HDMI converter */

@@ -1,8 +1,8 @@
-From 63b4d00a99dfba4d08e4f0b4333a23bc00afa957 Mon Sep 17 00:00:00 2001
+From 8877e06ad5f99cbcb846d078a8c2520af7d4c22c Mon Sep 17 00:00:00 2001
 From: Rolando Trevino <rolotrealanis@gmail.com>
 Date: Thu, 12 Nov 2026 08:13:48 -0500
-Subject: [PATCH 02/11] drm/apple: firmware 27.3: the full IOMFB method table
- and the 27.3 swap record (J716s daily)
+Subject: [PATCH 2/9] drm/apple: firmware 27.3: the full IOMFB method table and
+ the 27.3 swap record (J716s daily)
 
 Private to the J716s daily: the IDs beyond the 20 traced ones and the 27.3 swap layout were
 read from the firmware's method dispatch, which upstream does not take. Upstream's refusal
@@ -20,10 +20,10 @@ Claude-Session: https://claude.ai/code/session_01BV6NpkesyT31Ta49VjQELY
  5 files changed, 154 insertions(+), 42 deletions(-)
 
 diff --git a/drivers/gpu/drm/apple/dcp-internal.h b/drivers/gpu/drm/apple/dcp-internal.h
-index 6ff9d17dca2a..7cf2474043f6 100644
+index ba55f5e4323d..7031a7614a33 100644
 --- a/drivers/gpu/drm/apple/dcp-internal.h
 +++ b/drivers/gpu/drm/apple/dcp-internal.h
-@@ -946,6 +946,8 @@ struct apple_dcp {
+@@ -1063,6 +1063,8 @@ struct apple_dcp {
  	bool v27_a407;
  	struct dcp_swap_submit_req_v27_a407 present_v27_a407;
  	struct dcp_swap_submit_req_v27_a407 peer_present_v27_a407;
@@ -66,10 +66,10 @@ index eb5e11c6868e..1433b0176170 100644
  	if (READ_ONCE(peer->crashed))
  		dcp_peer_swap_error(owner, "peer publication", -EIO);
 diff --git a/drivers/gpu/drm/apple/iomfb_template.c b/drivers/gpu/drm/apple/iomfb_template.c
-index eb26381c1d95..a55f26705894 100644
+index dcf7418898db..47ce2d1e7a3a 100644
 --- a/drivers/gpu/drm/apple/iomfb_template.c
 +++ b/drivers/gpu/drm/apple/iomfb_template.c
-@@ -425,6 +425,11 @@ static void dcp_swap_submit(struct apple_dcp *dcp, bool oob,
+@@ -596,6 +596,11 @@ static void dcp_swap_submit(struct apple_dcp *dcp, bool oob,
  			    dcp_callback_t cb, void *cookie)
  {
  	const void *data = request;
@@ -81,7 +81,7 @@ index eb26381c1d95..a55f26705894 100644
  
  #if DCP_FW_H17(DCP_FW_VER) && DCP_FW_VER < DCP_FW_VERSION(27, 0, 0)
  	if (dcp_is_ext26(dcp)) {
-@@ -473,23 +478,24 @@ static void dcp_swap_submit(struct apple_dcp *dcp, bool oob,
+@@ -644,23 +649,24 @@ static void dcp_swap_submit(struct apple_dcp *dcp, bool oob,
  		dcp->present_v27.swap.brightness_nits =
  			get_unaligned_le64(dcp->present_h17p.swap + 0x35e);
  		dcp_external_stamp_submit(dcp, &dcp->present_v27.swap);
@@ -116,10 +116,10 @@ index eb26381c1d95..a55f26705894 100644
  }
  #else
 diff --git a/drivers/gpu/drm/apple/iomfb_v27.c b/drivers/gpu/drm/apple/iomfb_v27.c
-index 88fd62830ad5..0285c068b9c9 100644
+index c6c184dcf734..99d77cb762ec 100644
 --- a/drivers/gpu/drm/apple/iomfb_v27.c
 +++ b/drivers/gpu/drm/apple/iomfb_v27.c
-@@ -265,37 +265,58 @@ static const struct dcp_method_entry dcp_methods_27_2[dcpep_num_methods] = {
+@@ -342,37 +342,58 @@ static const struct dcp_method_entry dcp_methods_27_2_h17p[dcpep_num_methods] =
  };
  
  /*
@@ -206,8 +206,8 @@ index 88fd62830ad5..0285c068b9c9 100644
 +	IOMFB_METHOD("A534", dcpep_register_dfb_surface), /* traced */
  };
  
- const struct dcp_method_entry *iomfb_v27_methods(const char *compat)
-@@ -478,6 +499,47 @@ const char *iomfb_v27_missing_method(const struct dcp_method_entry *methods,
+ /*
+@@ -574,6 +595,47 @@ const char *iomfb_v27_missing_method(const struct dcp_method_entry *methods,
  	return first;
  }
  
@@ -256,7 +256,7 @@ index 88fd62830ad5..0285c068b9c9 100644
  #define dcp_methods (dcp->v27_methods)
  
 diff --git a/drivers/gpu/drm/apple/iomfb_v27.h b/drivers/gpu/drm/apple/iomfb_v27.h
-index 383d345c33ea..f73eeb2941a0 100644
+index b9232291431d..2d25172ddd3f 100644
 --- a/drivers/gpu/drm/apple/iomfb_v27.h
 +++ b/drivers/gpu/drm/apple/iomfb_v27.h
 @@ -133,6 +133,39 @@ static_assert(offsetof(struct dcp_swap_v27, bl_limit) == 0x376);

@@ -1,7 +1,7 @@
-From d2754dd185cf0566a1cb8e6be5a7c58fa0051fda Mon Sep 17 00:00:00 2001
+From 299dc94b51b3af5389b022ebfa6c3ee20219ce8b Mon Sep 17 00:00:00 2001
 From: XY55bqg6iAw8ttP <132220364+XY55bqg6iAw8ttP@users.noreply.github.com>
 Date: Thu, 26 Nov 2026 01:48:59 +0100
-Subject: [PATCH 09/11] arm64: dts: apple: t6050-j714c: jack, microphones and
+Subject: [PATCH 8/9] arm64: dts: apple: t6050-j714c: jack, microphones and
  AOP; speakers held off
 
 The J714c's AOP with its audio service, the microphone array, the CS42L84
@@ -23,27 +23,28 @@ and Headset Microphone ports, aop_audio HPAI multichannel input), the
 CS42L84 answers (revision 36). Jack playback not listened to yet.
 
 Signed-off-by: XY55bqg6iAw8ttP <132220364+XY55bqg6iAw8ttP@users.noreply.github.com>
+[r30 port: rebuilt on upstream's J714c (b45f1673), which now has the AOP and microphone array (31bb133d4be8, shared t6050-aop.dtsi), Touch ID's pin 138 and its own G17C GPU, panel and HDMI (#5632-#5634). What is left is the jack: the CS42L84 on i2c2, AP pins 134 and 139, the jack-only macaudio card, and the aop_audio dmas without the "spkr" and "sense" channels that t6050-aop.dtsi now adds]
 ---
- arch/arm64/boot/dts/apple/t6050-j714c.dts | 91 +++++++++++++++++++++--
- 1 file changed, 85 insertions(+), 6 deletions(-)
+ arch/arm64/boot/dts/apple/t6050-j714c.dts | 60 ++++++++++++++++++++---
+ 1 file changed, 54 insertions(+), 6 deletions(-)
 
 diff --git a/arch/arm64/boot/dts/apple/t6050-j714c.dts b/arch/arm64/boot/dts/apple/t6050-j714c.dts
-index 053b2bccdbb8..89d58a90a8dc 100644
+index f169c7d4fa7d..3a0faae7007f 100644
 --- a/arch/arm64/boot/dts/apple/t6050-j714c.dts
 +++ b/arch/arm64/boot/dts/apple/t6050-j714c.dts
-@@ -153,8 +153,9 @@ &usb_drd3_dart_1 {
+@@ -165,8 +165,9 @@ &usb_drd3_dart_1 {
   * 0 left woofer 1, 1 right woofer 1, 2 left woofer 2, 3 right woofer 2, 4 left tweeter,
   * 5 right tweeter.
   *
-- * There is no sound card yet: the AOP audio driver is not on this branch, and the jack codec
-- * (i2c2) is not described. The amps stay in shutdown until a stream asks for them.
+- * There is no sound card yet: the jack codec (i2c2) is not described. The amps stay in
+- * shutdown until a stream asks for them.
 + * The sound card below has no speaker link and the AOP audio service no speaker DMA
 + * channel: no speaker protection has played on this board yet, so the amps stay in
 + * shutdown (their SDZ supply is never enabled).
   */
  / {
  	speaker_sdz: regulator-sn012776-sdz {
-@@ -205,18 +206,32 @@ speaker_left_tweet: codec@3a {
+@@ -217,18 +218,32 @@ speaker_left_tweet: codec@3a {
  	};
  };
  
@@ -80,10 +81,17 @@ index 053b2bccdbb8..89d58a90a8dc 100644
  };
  
  /*
-@@ -562,3 +577,67 @@ &aop_accel {
-  * The node has no operating points of its own. The 14.2-inch panel is the J714s's.
-  */
- #include "t6050-j714s-gpu-panel.dtsi"
+@@ -609,6 +624,39 @@ &aop_audio {
+ &aop_audio {
+ 	/delete-property/ apple,hpai-indicator;
+ 	/delete-property/ apple,lpai-indicator;
++	/*
++	 * The jack on admac-base-ns TX2/RX2 and the microphone array, as on the J714s. No
++	 * "spkr" or "sense" channel: the speaker stream cannot be opened.
++	 */
++	dmas = <&admac_base_ns 4>, <&admac_base_ns 5>, <&admac_ec_proxy 1>;
++	dma-names = "cout", "cin", "hpai";
++};
 +
 +/*
 + * Sound, first stage, as on the J716s: the headphone jack and the microphone array through
@@ -110,44 +118,9 @@ index 053b2bccdbb8..89d58a90a8dc 100644
 +			};
 +		};
 +	};
-+};
-+
-+/* The AOP, booted through its setup port, with its sensor and audio services. */
-+&aop_mbox {
-+	status = "okay";
-+};
-+
-+&aop_setup_mbox {
-+	status = "okay";
-+};
-+
-+&aop_dart {
-+	status = "okay";
-+};
-+
-+&aop {
-+	status = "okay";
-+};
-+
-+/*
-+ * The jack on admac-base-ns TX2/RX2 and the microphone array (ADT audio-hp-mic, three
-+ * microphones on leap-s RX0 through the proxy ADMAC), as on the J714s. No "spkr" or
-+ * "sense" channel: the speaker stream cannot be opened.
-+ */
-+&admac_base_ns {
-+	status = "okay";
-+};
-+
-+&admac_ec_proxy {
-+	status = "okay";
-+};
-+
-+&aop_audio {
-+	apple,chassis-name = "J714";
-+	apple,machine-kind = "MacBook Pro";
-+	dmas = <&admac_base_ns 4>, <&admac_base_ns 5>, <&admac_ec_proxy 1>;
-+	dma-names = "cout", "cin", "hpai";
-+};
+ };
+ 
+ #include "macbook-pro-14-lcd-camera-cutout.dtsi"
 -- 
 2.56.1
 

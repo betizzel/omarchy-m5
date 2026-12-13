@@ -2,6 +2,17 @@
 
 Pull requests and issues on this repo: what came in, what we did, where it stands. Newest first.
 
+## 2026-12-12: release 12 (everyone's current work in one update)
+
+| Item | Who | What happened | State |
+| --- | --- | --- | --- |
+| Kernel v272-30 (main b45f1673, 9 patches) | upstream aurora-silicon/linux (pinned by alarm-aurora as linux-aurora 59) | Rebased v272-29's 11 patches: 7 ported, J714c GPU and panel dropped as superseded by upstream #5632/#5633, J714c board description dropped (upstream #5634), J714c patch reduced to the jack. J714s audio DT identical apart from upstream's LP mic ring (#5137). Notes: `patches/j714s-27.2/linux/REBASE-v272-30.md` | published 2026-12-12; J714c loses SD reader, DP audio and USB-C displays (owner chose upstream's J714c) |
+| m1n1-aurora aurora26 (aura 1.0.0b20 faaeed17, 2 patches) | upstream aurora-silicon/aura | Our 26B123 G17S patch dropped (upstream #668); the two M5 Max rows kept. Brings #674 (HDMI fixed route). Notes: `patches/j714s-27.2/aura/REBASE-aura-r26.md` | published 2026-12-12 |
+| Mesa/Vulkan b55088aa4ee-2 | omacom edge | glmark2 5428 (a6853: 5421), same validate result, vkcube OK | served by us, published 2026-12-12 |
+| speakerguardd-v2 26.1, aurora-speaker-upgrade 42.1 | aurora-silicon/speakerguardd c7c47c81 (alarm-aurora 16919de2d4) | Packaging only | published 2026-12-12 |
+| omarchy-mac 0.2.13-5 | omacom | Reviewed: one UKI rebuild, mq-deadline and 8/64 MB dirty limits, new dep aurora-touchid-rearm; nothing touches speakers or Touch ID. `enable` moves it to RELEASED. omarchy-mac-boot stays pinned (its boot-ctxr hook and cmdline changes) | released 2026-12-12 |
+| Release 12 test | this repo | update-check 49051325627 on image 11: pacman exit 0. Boot on our J714s with the owner, v272-29 kept as fallback entry: speakers (self-check holds, grant on play, owner heard it), mic, camera LED, Touch ID, OpenGL and Vulkan on b55088, no failed units, no new kernel error lines, idle CPU 98.8%. Lid sleep not exercised (lid ignored on charger) | passed |
+
 ## 2026-12-11 to 2026-12-12: v272-29 and the speaker stack
 
 | Item | Who | What happened | State |

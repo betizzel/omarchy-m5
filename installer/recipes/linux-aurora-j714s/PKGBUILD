@@ -2,6 +2,12 @@
 # macOS 27.2 stub (UniversalMac_27.2_26B123, mBoot-20457.41.3), booted from a padded Aura Mach-O
 # Stage 1 with SPTM off: Linux at EL2 on every CPU inside the CTXR execute window.
 #
+# v272-30 (2026-12-12): re-pinned on aurora-silicon/linux main b45f167308d6 (3123 commits after adfbed8f; the
+#   commit alarm-aurora's linux-aurora pkgrel 59 pins). 9 patches (patches/j714s-27.2/linux/REBASE-v272-30.md has
+#   each decision): old 0008 (J714c GPU and panel) and 0010 (J714c described as the J714s) are replaced by
+#   upstream's own J714c (#5632-#5634: G17C GPU, panel hand-off, HDMI on dcpext0; shared AOP 31bb133d4be8);
+#   old 0009 keeps only the J714c jack. Upstream's own J714s HDMI (#4944) was reverted (#5543), so 0003 stays.
+#
 # v272-29 (2026-12-06): re-pinned on aurora-silicon/linux main adfbed8fafe0 (adds #4286, the J714s busy CPU
 #   floor and the CLPC GPU+ANE fabric lift, and #3964, the T6050 ANE engine bridges with the "xl" window).
 #   11 patches (patches/j714s-27.2/linux/REBASE-v272-29.md has each decision): of v272-28's 16, old 0009
@@ -92,9 +98,9 @@
 
 _auroraver=7.3.0
 _aurorarel=17.v272
-pkgrel=29
+pkgrel=30
 
-_commit=adfbed8fafe058d3e4fd9a11f95ab2f98e9c76d3
+_commit=b45f167308d6582875596800e64bf1d078448870
 
 # Any m1n1 1.6.1 loads these device trees. The Neo's own Stage 2 comes from the
 # image, so the floor stays where M1 and M2 users' m1n1-aurora already meets it.
@@ -120,11 +126,11 @@ source=(validate-config.py configure.sh "linux-${_commit}.tar.gz::https://github
         speakersafetyd-hold.conf)
 sha256sums=('aca7420a18139474da62a81c77fc6e5c3f25001f872b6e11e18605cd892aa4c3'
             'b95c0f0ddf106f3861e0e62a746af6a881fb8e0f356a892961f9e86062877400'
-            '5044ae6fa059357f3989bd251c4b14108f4565f20cafce7eacc9698a98a704da'
+            '67ca1d1150ac1d8c632d41c3af012988e9f6dd409baa5dd73e00164d29c8857d'
             'd71a5756f6803008c92fd5b14bb377baa538cd56a5674970bfaea3584a60d291'
             '84a03d5fea19cae243c89f50c1736c639622d25d4d1de8d7d53ebd8f603c0f62'
             'a5a41187a2a51c3500b88e82d6a556798bb8b6e18c9c476a083dee677026d0d8'
-            'f30224fcaa68674b7a73bc5034af8d9ea1ddea660342b94df9226064ac127b3c'
+            '76722ba101530e19cd17ef51f528375ab015da642efd635829fc544e1f53eeaa'
             '7175fecb20dc8e8801ce7b5a7aeb02fb4c4cb259104465b2361b92ab1c3f5468'
             'd3e222ba146df83ab33a4cfa344534c13d125525c2a6d63747452bbce3302669')
 

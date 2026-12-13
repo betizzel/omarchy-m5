@@ -1,7 +1,7 @@
-From dab3e0da61523b439a3d4415572cabe3adeaeabe Mon Sep 17 00:00:00 2001
+From 79c41f3c7e2384908bea55899c703000ffa8beba Mon Sep 17 00:00:00 2001
 From: TripleU <usher@gentechsolution.com>
 Date: Tue, 1 Dec 2026 06:36:22 -0500
-Subject: [PATCH 2/3] kboot: T6050: also admit the M5 Max's 27.3 GPU build
+Subject: [PATCH 1/2] kboot: T6050: also admit the M5 Max's 27.3 GPU build
  (aura #172)
 
 joshuaswarren's aurora-silicon/aura #172 (60a3b0fdb3) accepts the 26C5035r digest he
@@ -18,10 +18,10 @@ Claude-Session: https://claude.ai/code/session_01H3rUWq6LNpSpNAcw8jo4CA
  1 file changed, 19 insertions(+), 1 deletion(-)
 
 diff --git a/src/kboot_gpu.c b/src/kboot_gpu.c
-index 750d7ec3..5b972cc9 100644
+index 6b95d923..d751ad93 100644
 --- a/src/kboot_gpu.c
 +++ b/src/kboot_gpu.c
-@@ -4513,7 +4513,7 @@ static const struct {
+@@ -4563,7 +4563,7 @@ static const struct {
          u32 text, fill[8][2]; /* fw-text's size, its boot-filled ranges */
          u8 sha[32];
          char name[8], gpu; /* G17<gpu> for the log */
@@ -30,7 +30,7 @@ index 750d7ec3..5b972cc9 100644
  } t6050_gpu = {
      /* The UAT ranges (base, size), then the bounds of both roles' __DATA and SRO */
      {"gpu-region-base", "gpu-region-size", "gfx-shared-region-base", "gfx-shared-region-size",
-@@ -4579,6 +4579,24 @@ static const struct {
+@@ -4630,6 +4630,24 @@ static const struct {
         0x3b, 0x36, 0xfb, 0xe6, 0xff, 0xea, 0x91, 0x3f, 0x0f, 0xd9},
        "26B123",
        'S'},
