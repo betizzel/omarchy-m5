@@ -1,0 +1,117 @@
+name: publish-repo
+
+# Publishes a tested candidate (a draft release holding package files, epoch ':' already
+# renamed to '.') into the signed pacman repo served as the repo-aarch64 release.
+# Signs with the REPO_SIGNING_KEY secret, so no signing key is needed on any build host.
+# With dry_run (the default) it only builds and signs the new database and keeps it as an
+# artifact; nothing in the release changes.
+
+on:
+  workflow_dispatch:
+    inputs:
+      candidate:
+        description: Draft release tag holding the tested packages
+        required: true
+      retire:
+        description: Space-separated package files to delete from repo-aarch64 (with their .sig)
+        required: false
+        default: ""
+      dry_run:
+        description: Only build the database; change nothing
+        type: boolean
+        default: true
+
+permissions:
+  contents: write
+
+defaults:
+  run:
+    shell: bash
+
+env:
+  REPO: ${{ github.repository }}
+  RETIRE: ${{ inputs.retire }}
+  CANDIDATE: ${{ inputs.candidate }}
+  KEY_FPR: E86FAF980FDC450871B7EA99FCA533429F69AE22
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    container: archlinux:base-devel
+    steps:
+      - name: Tools
+        run: pacman -Syu --noconfirm --needed github-cli gnupg
+
+      - name: Signing key
+        env:
+          REPO_SIGNING_KEY: ${{ secrets.REPO_SIGNING_KEY }}
+        run: |
+          export GNUPGHOME=$RUNNER_TEMP/gnupg; mkdir -m 700 -p "$GNUPGHOME"; echo "GNUPGHOME=$GNUPGHOME" >> "$GITHUB_ENV"
+          printf '%s\n' "$REPO_SIGNING_KEY" | gpg --batch --import
+          gpg --batch --list-secret-keys --with-colons | grep -q "^fpr:::::::::$KEY_FPR:" || { echo "secret key $KEY_FPR missing"; exit 1; }
+
+      - name: Fetch the served repo and the candidate
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p repo new
+          gh release download repo-aarch64 -R "$REPO" -D repo -p '*.pkg.tar.zst' -p '*.pkg.tar.zst.sig' -p 'omarchy-m5-repo.asc'
+          gh release download "$CANDIDATE" -R "$REPO" -D new -p '*.pkg.tar.zst'
+          # The published key must be the one we sign with.
+          gpg --batch --with-colons --import-options show-only --import repo/omarchy-m5-repo.asc | grep -q "^fpr:::::::::$KEY_FPR:"
+          # Every served package keeps a valid signature from our key.
+          for s in repo/*.pkg.tar.zst.sig; do gpg --batch --verify "$s" "${s%.sig}" 2>/dev/null || { echo "bad signature: $s"; exit 1; }; done
+
+      - name: Retire, add and sign
+        run: |
+          for f in $RETIRE; do
+            [[ -f repo/$f ]] || { echo "not served: $f"; exit 1; }
+            rm -f "repo/$f" "repo/$f.sig"; echo "retire $f"
+          done
+          for f in new/*.pkg.tar.zst; do
+            b=$(basename "$f")
+            [[ $b == *:* ]] && { echo "epoch ':' in $b"; exit 1; }
+            [[ -f repo/$b ]] && { echo "already served: $b"; exit 1; }
+            cp "$f" repo/
+            gpg --batch --yes --detach-sign --no-armor -u "$KEY_FPR" "repo/$b"
+            echo "add $b"
+          done
+
+      - name: Build the database from the newest of each package
+        run: |
+          cd repo
+          declare -A best ver
+          for f in *.pkg.tar.zst; do
+            info=$(bsdtar -xOf "$f" .PKGINFO)
+            n=$(sed -n 's/^pkgname = //p' <<<"$info"); v=$(sed -n 's/^pkgver = //p' <<<"$info")
+            if [[ -z ${ver[$n]} ]] || (( $(vercmp "$v" "${ver[$n]}") > 0 )); then ver[$n]=$v; best[$n]=$f; fi
+          done
+          for n in $(printf '%s\n' "${!best[@]}" | sort); do echo "$n ${ver[$n]}"; done | tee ../db-contents.txt
+          rm -f omarchy-m5.db* omarchy-m5.files*
+          repo-add -q -s -k "$KEY_FPR" omarchy-m5.db.tar.zst $(printf '%s\n' "${best[@]}" | sort)
+          for x in db files; do
+            cp "omarchy-m5.$x.tar.zst" "omarchy-m5.$x"; cp "omarchy-m5.$x.tar.zst.sig" "omarchy-m5.$x.sig"
+          done
+          gpg --batch --verify omarchy-m5.db.tar.zst.sig omarchy-m5.db.tar.zst
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: repo-db
+          path: |
+            db-contents.txt
+            repo/omarchy-m5.db*
+            repo/omarchy-m5.files*
+
+      - name: Publish
+        if: ${{ !inputs.dry_run }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cd repo
+          for f in ../new/*.pkg.tar.zst; do b=$(basename "$f"); gh release upload repo-aarch64 -R "$REPO" --clobber "$b" "$b.sig"; done
+          gh release upload repo-aarch64 -R "$REPO" --clobber omarchy-m5.db omarchy-m5.db.sig omarchy-m5.db.tar.zst omarchy-m5.db.tar.zst.sig \
+            omarchy-m5.files omarchy-m5.files.sig omarchy-m5.files.tar.zst omarchy-m5.files.tar.zst.sig
+          for f in $RETIRE; do
+            gh release delete-asset repo-aarch64 "$f" -R "$REPO" -y
+            gh release delete-asset repo-aarch64 "$f.sig" -R "$REPO" -y
+          done
