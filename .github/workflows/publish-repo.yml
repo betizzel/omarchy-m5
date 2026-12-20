@@ -90,6 +90,7 @@ jobs:
           rm -f omarchy-m5.db* omarchy-m5.files*
           repo-add -q -s -k "$KEY_FPR" omarchy-m5.db.tar.zst $(printf '%s\n' "${best[@]}" | sort)
           for x in db files; do
+            rm -f "omarchy-m5.$x" "omarchy-m5.$x.sig"
             cp "omarchy-m5.$x.tar.zst" "omarchy-m5.$x"; cp "omarchy-m5.$x.tar.zst.sig" "omarchy-m5.$x.sig"
           done
           gpg --batch --verify omarchy-m5.db.tar.zst.sig omarchy-m5.db.tar.zst
