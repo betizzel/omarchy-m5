@@ -2,6 +2,26 @@
 
 Newest first. The full work notes are in [work/](work/).
 
+**2026-12-19, through `omarchy update`:** **Release 13: upstream's current kernel, Aura and speaker stack.**
+- **Kernel v272-31**: upstream's rtb-1 head e5ad5200 (the commit alarm-aurora pins as linux-aurora 71), 8 patches
+  left. New from upstream: sleep work (USB and power-domain state kept across sleep, #1699; the audio block power-gates
+  when idle, #6533; media blocks hold the SoC floor only while busy, #5659), the boot flash's nvram partition
+  described read-only (#6548, DjDeveloperr), and the panel size and corner radius in the device tree (#6121).
+- **Aura aurora27** (b21.3 at a50b4a4c): the M5 GPU handoff now comes from the firmware's own memory map instead of a
+  table of known builds (#874, Ryan Murray), so both of our Aura patches are gone. Nothing of ours is left on Aura.
+- **Speakers**: upstream's speakerguardd-v2 35 and aurora-speaker-upgrade 0.50 (pin 2285f4a4), and PipeWire 1.6.12
+  with alarm-aurora's new patch 1016 (keeps the speaker graph in step when the driving device changes).
+- **omarchy-mac-boot 20261213** (omacom) is no longer pinned by `bash enable`. The disk unlock prompt now takes as
+  many tries as you need (`tries=0`), and the boot picks up the display and vendor firmware earlier.
+- **Smaller boot file**: the kernel package now installs only the M5 device trees, so `boot-ctxr.bin` is 6.6 MB
+  instead of 10.8 MB and stays clear of the loader's 11 MB limit.
+
+On our J714s with release 13: unlock prompt, speakers protected and playing, camera with LED, lid sleep and wake,
+Wi-Fi, no failed units. **M5 Max (J714c) owners:** v272-31 brings upstream's J714c SD reader, USB-C displays and
+its own sound card with the headphone jack, so our J714c jack patch is gone. If you held `linux-aurora` back with
+`IgnorePkg` for those, you can remove it now. DisplayPort audio is still missing. Run `bash enable` once more for the
+omarchy-mac-boot update; everything else arrives through `omarchy update`.
+
 **2026-12-12, through `omarchy update`:** **Release 12: everyone's current work in one update.**
 - **Kernel v272-30**: current upstream (main b45f1673, the commit alarm-aurora pins as linux-aurora 59), 9 patches
   left. New from upstream: the low-power microphone ring (#5137, Ryan Murray), HDMI crossbar routes restored after

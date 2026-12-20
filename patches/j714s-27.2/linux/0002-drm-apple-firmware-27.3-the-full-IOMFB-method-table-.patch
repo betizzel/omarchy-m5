@@ -1,7 +1,7 @@
-From 8877e06ad5f99cbcb846d078a8c2520af7d4c22c Mon Sep 17 00:00:00 2001
+From 32854a8e43a211cf488a1a46c35587412c033cb8 Mon Sep 17 00:00:00 2001
 From: Rolando Trevino <rolotrealanis@gmail.com>
 Date: Thu, 12 Nov 2026 08:13:48 -0500
-Subject: [PATCH 2/9] drm/apple: firmware 27.3: the full IOMFB method table and
+Subject: [PATCH 2/8] drm/apple: firmware 27.3: the full IOMFB method table and
  the 27.3 swap record (J716s daily)
 
 Private to the J716s daily: the IDs beyond the 20 traced ones and the 27.3 swap layout were
@@ -20,10 +20,10 @@ Claude-Session: https://claude.ai/code/session_01BV6NpkesyT31Ta49VjQELY
  5 files changed, 154 insertions(+), 42 deletions(-)
 
 diff --git a/drivers/gpu/drm/apple/dcp-internal.h b/drivers/gpu/drm/apple/dcp-internal.h
-index ba55f5e4323d..7031a7614a33 100644
+index 2febb1543..4e84051db 100644
 --- a/drivers/gpu/drm/apple/dcp-internal.h
 +++ b/drivers/gpu/drm/apple/dcp-internal.h
-@@ -1063,6 +1063,8 @@ struct apple_dcp {
+@@ -1129,6 +1129,8 @@ struct apple_dcp {
  	bool v27_a407;
  	struct dcp_swap_submit_req_v27_a407 present_v27_a407;
  	struct dcp_swap_submit_req_v27_a407 peer_present_v27_a407;
@@ -33,7 +33,7 @@ index ba55f5e4323d..7031a7614a33 100644
  	/* DCP shared memory */
  	void *shmem;
 diff --git a/drivers/gpu/drm/apple/iomfb-peer-runtime-v27.inc b/drivers/gpu/drm/apple/iomfb-peer-runtime-v27.inc
-index eb5e11c6868e..1433b0176170 100644
+index eb5e11c68..1433b0176 100644
 --- a/drivers/gpu/drm/apple/iomfb-peer-runtime-v27.inc
 +++ b/drivers/gpu/drm/apple/iomfb-peer-runtime-v27.inc
 @@ -60,6 +60,8 @@ static void dcp_peer_started_on_owner(struct apple_dcp *owner, void *data, void
@@ -66,7 +66,7 @@ index eb5e11c6868e..1433b0176170 100644
  	if (READ_ONCE(peer->crashed))
  		dcp_peer_swap_error(owner, "peer publication", -EIO);
 diff --git a/drivers/gpu/drm/apple/iomfb_template.c b/drivers/gpu/drm/apple/iomfb_template.c
-index dcf7418898db..47ce2d1e7a3a 100644
+index bcb3dd847..0b2428b91 100644
 --- a/drivers/gpu/drm/apple/iomfb_template.c
 +++ b/drivers/gpu/drm/apple/iomfb_template.c
 @@ -596,6 +596,11 @@ static void dcp_swap_submit(struct apple_dcp *dcp, bool oob,
@@ -116,7 +116,7 @@ index dcf7418898db..47ce2d1e7a3a 100644
  }
  #else
 diff --git a/drivers/gpu/drm/apple/iomfb_v27.c b/drivers/gpu/drm/apple/iomfb_v27.c
-index c6c184dcf734..99d77cb762ec 100644
+index baad31d8b..da5868a54 100644
 --- a/drivers/gpu/drm/apple/iomfb_v27.c
 +++ b/drivers/gpu/drm/apple/iomfb_v27.c
 @@ -342,37 +342,58 @@ static const struct dcp_method_entry dcp_methods_27_2_h17p[dcpep_num_methods] =
@@ -256,7 +256,7 @@ index c6c184dcf734..99d77cb762ec 100644
  #define dcp_methods (dcp->v27_methods)
  
 diff --git a/drivers/gpu/drm/apple/iomfb_v27.h b/drivers/gpu/drm/apple/iomfb_v27.h
-index b9232291431d..2d25172ddd3f 100644
+index b92322914..2d25172dd 100644
 --- a/drivers/gpu/drm/apple/iomfb_v27.h
 +++ b/drivers/gpu/drm/apple/iomfb_v27.h
 @@ -133,6 +133,39 @@ static_assert(offsetof(struct dcp_swap_v27, bl_limit) == 0x376);

@@ -139,7 +139,8 @@ every 27.3 beta 1 row, so it can be RAM-tested on a 27.3 setup first.
 Recipes: [`installer/recipes/linux-aurora-j714s`](../../installer/recipes/linux-aurora-j714s)
 (`linux-j714s-27.2.patch` is `linux/*.patch` concatenated) and
 [`installer/recipes/m1n1-aurora-j714s`](../../installer/recipes/m1n1-aurora-j714s)
-(`aura-j714s-27.2.patch` is `aura/*.patch` concatenated).
+(since aurora27 it applies no patch: the `aura/` series is empty, see `aura/REBASE-aura-r27.md`;
+up to aurora26 `aura-j714s-27.2.patch` was `aura/*.patch` concatenated).
 
 ## v272-26 (2026-11-27): speaker sense from a driver-owned ring (0020-0023)
 

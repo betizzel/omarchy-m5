@@ -1,6 +1,11 @@
 # speakerguardd v2 for the J714s image
 
-**Release 12 (2026-12-12): speakerguardd-v2 26.1 and aurora-speaker-upgrade 42.1, pinned to
+**Release 13 (2026-12-19): speakerguardd-v2 35.1 and aurora-speaker-upgrade 50.1, pinned to
+[`2285f4a4`](https://github.com/aurora-silicon/speakerguardd/commit/2285f4a4ed1c79ec7755bdec553300640e7fd0a7)
+(alarm-aurora ed6d74c, pkgrel 35 and 0.50), packaging only, with PipeWire 1.6.12-1.6. Run on our J714s on
+kernel v272-31: protection ready, granted while a stream plays, the owner heard the speakers.**
+
+**Earlier status, release 12 (2026-12-12): speakerguardd-v2 26.1 and aurora-speaker-upgrade 42.1, pinned to
 [`c7c47c81`](https://github.com/aurora-silicon/speakerguardd/commit/c7c47c818ec2c19876e7ee89e23fff2d29cfd27d)
 (alarm-aurora 16919de2d4, pkgrel 26 and 0.42), packaging only. Run on our J714s on kernel v272-30: the
 self-check holds, protection is granted while a stream plays, the mic records. The pin paragraph below

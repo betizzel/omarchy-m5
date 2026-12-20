@@ -3,7 +3,7 @@
 </p>
 
 <p align="center">
-<a href="https://github.com/betizzel/omarchy-m5/stargazers"><img alt="Stars" src="https://img.shields.io/github/stars/betizzel/omarchy-m5?style=for-the-badge&logo=github&color=7aa2f7&labelColor=1a1b26"></a> <a href="https://github.com/betizzel/omarchy-m5/watchers"><img alt="Watchers" src="https://img.shields.io/github/watchers/betizzel/omarchy-m5?style=for-the-badge&logo=github&color=bb9af7&labelColor=1a1b26"></a> <a href="tools/update-source/README.md"><img alt="omarchy update: signed repo" src="https://img.shields.io/badge/omarchy%20update-signed%20repo-9ece6a?style=for-the-badge&labelColor=1a1b26"></a> <a href="docs/news.md"><img alt="Kernel v272-30" src="https://img.shields.io/badge/kernel-v272--30-bb9af7?style=for-the-badge&labelColor=1a1b26"></a> <a href="https://github.com/betizzel/omarchy-m5/releases"><img alt="Latest release" src="https://img.shields.io/github/v/release/betizzel/omarchy-m5?include_prereleases&filter=omarchy-j714s-*&style=for-the-badge&color=7aa2f7&labelColor=1a1b26&label=image"></a> <a href="https://github.com/betizzel/omarchy-m5/commits/main"><img alt="Last commit" src="https://img.shields.io/github/last-commit/betizzel/omarchy-m5?style=for-the-badge&color=e0af68&labelColor=1a1b26"></a> <a href="LICENSE"><img alt="License" src="https://img.shields.io/github/license/betizzel/omarchy-m5?style=for-the-badge&color=7dcfff&labelColor=1a1b26"></a>
+<a href="https://github.com/betizzel/omarchy-m5/stargazers"><img alt="Stars" src="https://img.shields.io/github/stars/betizzel/omarchy-m5?style=for-the-badge&logo=github&color=7aa2f7&labelColor=1a1b26"></a> <a href="https://github.com/betizzel/omarchy-m5/watchers"><img alt="Watchers" src="https://img.shields.io/github/watchers/betizzel/omarchy-m5?style=for-the-badge&logo=github&color=bb9af7&labelColor=1a1b26"></a> <a href="tools/update-source/README.md"><img alt="omarchy update: signed repo" src="https://img.shields.io/badge/omarchy%20update-signed%20repo-9ece6a?style=for-the-badge&labelColor=1a1b26"></a> <a href="docs/news.md"><img alt="Kernel v272-31" src="https://img.shields.io/badge/kernel-v272--31-bb9af7?style=for-the-badge&labelColor=1a1b26"></a> <a href="https://github.com/betizzel/omarchy-m5/releases"><img alt="Latest release" src="https://img.shields.io/github/v/release/betizzel/omarchy-m5?include_prereleases&filter=omarchy-j714s-*&style=for-the-badge&color=7aa2f7&labelColor=1a1b26&label=image"></a> <a href="https://github.com/betizzel/omarchy-m5/commits/main"><img alt="Last commit" src="https://img.shields.io/github/last-commit/betizzel/omarchy-m5?style=for-the-badge&color=e0af68&labelColor=1a1b26"></a> <a href="LICENSE"><img alt="License" src="https://img.shields.io/github/license/betizzel/omarchy-m5?style=for-the-badge&color=7dcfff&labelColor=1a1b26"></a>
 </p>
 
 <p align="center">
@@ -50,12 +50,12 @@ Installed image 11 and never ran `bash enable`? Since 2026-12-02 `omarchy update
 | **GPU** | Mesa b55088aa4ee (omacom edge); the boot loader fills the M5 Pro's GPU operating points (Aura #534) |
 | **Microphones** | about 17 dB louder, from Isaac-Duarte's fix |
 | **Wi-Fi power save** | on by default, about -0.35 W (erikwb's measurement) |
-| **Kernel v272-30** | on current upstream (9 patches left): low-power microphone ring, HDMI after s2idle, camera LED as the indicator; USB UAS and uinput (tully-8888) |
-| **Aura aurora26** | HDMI fixed route beside the internal display (Aura #674) |
-| **Speakers** | upstream's current speakerguardd v2 (26) and Aurora's PipeWire speaker patches |
+| **Kernel v272-31** | on upstream's current kernel (8 patches left): sleep power work, J714c SD reader, USB-C displays and sound card from upstream; USB UAS and uinput (tully-8888) |
+| **Aura aurora27** | upstream b21.3 with no patches: the M5 GPU handoff from the firmware's own memory map (Aura #874) |
+| **Speakers** | upstream's current speakerguardd v2 (35) and Aurora's PipeWire speaker patches |
 | **`omarchy update` fixed** | firmware j714s16-5 stops shipping three files upstream now carries, which stopped updates with "conflicting files" |
 
-All of it through `omarchy update`; release 12 (kernel v272-30, Aura aurora26, Mesa b55088, speakerguardd-v2 26) since 2026-12-12. Earlier releases: [what's new](docs/news.md).
+All of it through `omarchy update`; release 13 (kernel v272-31, Aura aurora27, speakerguardd-v2 35, PipeWire 1.6.12-1.6) since 2026-12-19. Earlier releases: [what's new](docs/news.md).
 
 <p align="center"><img src="assets/status.svg" alt="What works on our J714s" width="100%"></p>
 

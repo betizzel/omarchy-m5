@@ -2,6 +2,13 @@
 # macOS 27.2 stub (UniversalMac_27.2_26B123, mBoot-20457.41.3), booted from a padded Aura Mach-O
 # Stage 1 with SPTM off: Linux at EL2 on every CPU inside the CTXR execute window.
 #
+# v272-31 (2026-12-16): re-pinned on aurora-silicon/linux e5ad5200035c (the rtb-1 head: main c7eccabbc8ee plus the
+#   #6602 revert of #6525; the commit alarm-aurora's linux-aurora pkgrel 71 pins). 8 patches
+#   (patches/j714s-27.2/linux/REBASE-v272-31.md has each decision): old 0008 (J714c jack) is replaced by
+#   upstream's J714c sound card, jack and speakers (3b195ef2c, Andrea Ciceri). Upstream's J714s is still
+#   Type-C only, so 0003-0005 (HDMI) stay. New upstream: the boot NOR qspi and nvram partition on the
+#   J714/J716 (ea65d2d240e8).
+#
 # v272-30 (2026-12-12): re-pinned on aurora-silicon/linux main b45f167308d6 (3123 commits after adfbed8f; the
 #   commit alarm-aurora's linux-aurora pkgrel 59 pins). 9 patches (patches/j714s-27.2/linux/REBASE-v272-30.md has
 #   each decision): old 0008 (J714c GPU and panel) and 0010 (J714c described as the J714s) are replaced by
@@ -98,9 +105,9 @@
 
 _auroraver=7.3.0
 _aurorarel=17.v272
-pkgrel=30
+pkgrel=31
 
-_commit=b45f167308d6582875596800e64bf1d078448870
+_commit=e5ad5200035c3c17ee2f90e7a7be6af5b41b91c0
 
 # Any m1n1 1.6.1 loads these device trees. The Neo's own Stage 2 comes from the
 # image, so the floor stays where M1 and M2 users' m1n1-aurora already meets it.
@@ -126,11 +133,11 @@ source=(validate-config.py configure.sh "linux-${_commit}.tar.gz::https://github
         speakersafetyd-hold.conf)
 sha256sums=('aca7420a18139474da62a81c77fc6e5c3f25001f872b6e11e18605cd892aa4c3'
             'b95c0f0ddf106f3861e0e62a746af6a881fb8e0f356a892961f9e86062877400'
-            '67ca1d1150ac1d8c632d41c3af012988e9f6dd409baa5dd73e00164d29c8857d'
+            'c56109ebe2083cd64f09cc9bdb62098e6754cc2bbabb2b1059b0aa2a48748fd1'
             'd71a5756f6803008c92fd5b14bb377baa538cd56a5674970bfaea3584a60d291'
             '84a03d5fea19cae243c89f50c1736c639622d25d4d1de8d7d53ebd8f603c0f62'
             'a5a41187a2a51c3500b88e82d6a556798bb8b6e18c9c476a083dee677026d0d8'
-            '76722ba101530e19cd17ef51f528375ab015da642efd635829fc544e1f53eeaa'
+            '32cb45db7ee31216cf32b099a546bb636ad5520990850f634a946f4d23ccf46f'
             '7175fecb20dc8e8801ce7b5a7aeb02fb4c4cb259104465b2361b92ab1c3f5468'
             'd3e222ba146df83ab33a4cfa344534c13d125525c2a6d63747452bbce3302669')
 
@@ -224,18 +231,11 @@ _package_kernel() {
   _make O="$O" INSTALL_MOD_PATH="$pkgdir/usr" INSTALL_MOD_STRIP=1 modules_install
 
   echo "Installing device trees..."
-  # update-m1n1 appends every installed tree to Aura in m1n1/boot.bin. All 137 Apple trees make it
-  # 13.6 MB, which overlaps the Stage 1 heap (the RAM test refused it); the stable image's 11.5 MB
-  # boots. So: the M5 (T6050) trees plus the boards the image builder's policy requires (10 MB).
-  local _tree _trees=(t6000-j314s t6000-j316s t6001-j314c t6001-j316c t6001-j375c t6002-j375d
-    t6020-j414s t6020-j416s t6020-j474s t6021-j414c t6021-j416c t6021-j475c t6022-j180d t6022-j475d
-    t6030-j514s t6030-j516s t6031-j514c t6031-j516c t6034-j514m t6034-j516m t8103-j274 t8103-j293
-    t8103-j313 t8103-j456 t8103-j457 t8112-j413 t8112-j415 t8112-j473 t8112-j493 t8122-j433
-    t8122-j434 t8122-j504 t8122-j613 t8122-j615 t8140-j700)
+  # update-m1n1 appends every installed tree to Aura in m1n1/boot.bin, and the padded Stage 1
+  # chainloads that file (boot-ctxr.bin). 13.6 MB overlapped the Stage 1 heap (the RAM test
+  # refused it) and 11.5 MB boots; on v272-31 with Aura b21.3, all 46 trees make 11.6 MB. This
+  # package only serves M5 (T6050) Macs, so it ships only the T6050 trees: about 7 MB.
   install -Dt "$modulesdir/dtbs" "$O"/arch/arm64/boot/dts/apple/t6050-*.dtb
-  for _tree in "${_trees[@]}"; do
-    install -Dt "$modulesdir/dtbs" "$O/arch/arm64/boot/dts/apple/$_tree.dtb"
-  done
   # Upstream builds t6050-j714s.dtb itself; boot loaders pick it by that name.
   [[ -f "$modulesdir/dtbs/t6050-j714s.dtb" ]]
 

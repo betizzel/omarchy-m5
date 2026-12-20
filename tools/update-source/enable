@@ -30,11 +30,11 @@ MARKER="Include = $SNIPPET"
 SERVED=(linux-aurora omarchy-aurora-firmware m1n1-aurora hyprland-m5 mesa-aurora vulkan-aurora aurora-sep
         speakerguardd-v2 aurora-speaker-upgrade)
 # The image's other pins (release 10's pacman.conf minus SERVED and RELEASED).
-PINNED=(libfprint-aurora omarchy-mac-boot uboot-aurora)
+PINNED=(libfprint-aurora uboot-aurora)
 # Pins the images carry that are lifted once their new versions ran on a J714s: Omarchy 4.6
 # (greetd login screen) on 2026-12-10, with firmware j714s16-6 and hyprland-m5 0.57.2-6;
-# omacom's omarchy-mac 0.2.13 with release 12.
-RELEASED=(omarchy omarchy-settings omarchy-mac)
+# omacom's omarchy-mac 0.2.13 with release 12; omarchy-mac-boot 20261213 with release 13.
+RELEASED=(omarchy omarchy-settings omarchy-mac omarchy-mac-boot)
 
 if [[ $EUID -eq 0 ]]; then SUDO=(); user=${SUDO_USER:-root}; else SUDO=(sudo); user=$USER; fi
 home=$(getent passwd "$user" | cut -d: -f6)

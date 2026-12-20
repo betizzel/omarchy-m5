@@ -33,7 +33,11 @@ self-check fails and the speakers stay at the kernel's safe floor (quiet, no har
 
 **Want omacom's omarchy-mac 0.2.13 (since 2026-12-12)?** Run `bash enable` once more. The older script kept
 `omarchy-mac` pinned; the new one lifts that pin (faster disk writeback, the Touch ID re-arm helper). Nothing breaks
-if you skip it. `omarchy-mac-boot` stays pinned.
+if you skip it.
+
+**Want omacom's omarchy-mac-boot 20261213 (since 2026-12-19)?** Run `bash enable` once more. The older script kept
+`omarchy-mac-boot` pinned; the new one lifts that pin (the unlock prompt takes as many tries as you need). Nothing
+breaks if you skip it.
 
 **Turned it on before 2026-12-10?** Run `bash enable` once more to get Omarchy 4.6. The images pin `omarchy` and
 `omarchy-settings` at 4.5, and the older script kept that pin. 4.6 replaces the SDDM login screen with greetd; it

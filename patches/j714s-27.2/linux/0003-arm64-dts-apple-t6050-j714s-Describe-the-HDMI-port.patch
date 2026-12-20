@@ -1,7 +1,7 @@
-From 5dcdf009fbdd2f2d5ace503f234bf6a8aaf869b3 Mon Sep 17 00:00:00 2001
+From 7f8beff695409ab00cae05540ab23ff7e9fe7946 Mon Sep 17 00:00:00 2001
 From: FatBoy721 <203330788+FatBoy721@users.noreply.github.com>
 Date: Fri, 13 Nov 2026 13:30:00 -0500
-Subject: [PATCH 3/9] arm64: dts: apple: t6050-j714s: Describe the HDMI port
+Subject: [PATCH 3/8] arm64: dts: apple: t6050-j714s: Describe the HDMI port
 
 The J714s HDMI port: dcpext3 -> the atc3 display crossbar -> ATC3 as a fixed
 four-lane DP PHY (the J714sAP ADT has no usb-drd3) -> the on-board DP-to-HDMI
@@ -43,7 +43,7 @@ Signed-off-by: FatBoy721 <203330788+FatBoy721@users.noreply.github.com>
 
 diff --git a/arch/arm64/boot/dts/apple/t6050-j714s-hdmi.dtsi b/arch/arm64/boot/dts/apple/t6050-j714s-hdmi.dtsi
 new file mode 100644
-index 000000000000..7677e05b0d6f
+index 000000000..7677e05b0
 --- /dev/null
 +++ b/arch/arm64/boot/dts/apple/t6050-j714s-hdmi.dtsi
 @@ -0,0 +1,95 @@
@@ -143,12 +143,12 @@ index 000000000000..7677e05b0d6f
 +	/delete-property/ resets;
 +};
 diff --git a/arch/arm64/boot/dts/apple/t6050-j714s.dts b/arch/arm64/boot/dts/apple/t6050-j714s.dts
-index 19e1611a638a..b2a52a51d75f 100644
+index d95988b2a..1dd73a25b 100644
 --- a/arch/arm64/boot/dts/apple/t6050-j714s.dts
 +++ b/arch/arm64/boot/dts/apple/t6050-j714s.dts
-@@ -756,6 +756,9 @@ &aop_audio {
- 	/delete-property/ apple,lpai-indicator;
- };
+@@ -711,6 +711,9 @@ &aop_audio {
+ 
+ #include "t6050-aop.dtsi"
  
 +/* HDMI, through ATC3 and the on-board DP-to-HDMI converter */
 +#include "t6050-j714s-hdmi.dtsi"
