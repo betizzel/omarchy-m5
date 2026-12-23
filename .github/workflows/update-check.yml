@@ -152,6 +152,37 @@ jobs:
           echo "pacman exit: ${PIPESTATUS[0]}" | tee -a "$RUNNER_TEMP/upgrade.log"
           sudo chroot /mnt/sys pacman -Q > "$RUNNER_TEMP/after.txt"
 
+      # pacman only checks package names. A driver built for libdisplay-info.so.3 installs fine next to
+      # libdisplay-info.so.4 and then fails to load, which leaves the Mac without a login screen (#46).
+      - name: Look for missing libraries after the upgrade
+        run: |
+          set -uo pipefail
+          sudo chroot /mnt/sys bash -s > "$RUNNER_TEMP/missing-libs.txt" <<'EOF'
+          set -euo pipefail
+          command -v ldd >/dev/null
+          served=$(pacman -Slq omarchy-m5 2>/dev/null || true)
+          mapfile -t pkgs < <(
+            for p in $served mesa-aurora vulkan-aurora opencl-aurora hyprland greetd; do
+              pacman -Qq "$p" &>/dev/null && echo "$p"
+            done | sort -u
+          )
+          for p in "${pkgs[@]}"; do
+            while IFS= read -r f; do
+              [[ -f $f && ! -L $f && $(head -c 4 "$f" | tr -d '\0') == $'\x7fELF' ]] || continue
+              rc=0
+              out=$(ldd "$f" 2>&1) || rc=$?
+              if (( rc != 0 )); then
+                [[ $out == *"not a dynamic executable"* || $out == *"statically linked"* ]] && continue
+                echo "ldd failed ($rc) on $f: $out" >&2
+                exit 1
+              fi
+              awk -v p="$p" -v f="$f" '/not found/ {print p ": " f ": " $1}' <<<"$out"
+            done < <(pacman -Qlq "$p" | grep -E '^/usr/(bin|lib)/.*[^/]$' | grep -vE '^/usr/lib/(modules|firmware)/' || true)
+          done
+          echo done
+          EOF
+          cat "$RUNNER_TEMP/missing-libs.txt"
+
       - name: Report
         if: always()
         run: |
@@ -165,7 +196,7 @@ jobs:
             echo "changed packages: $(diff before.txt after.txt | grep -c '^>')"
             echo
             echo "J714s packages before -> after:"
-            for p in linux-aurora m1n1-aurora uboot-aurora mesa-aurora vulkan-aurora hyprland-m5 hyprland omarchy-aurora-firmware omarchy omarchy-settings omarchy-mac omarchy-mac-boot \
+            for p in linux-aurora m1n1-aurora uboot-aurora mesa-aurora vulkan-aurora opencl-aurora hyprland-m5 hyprland omarchy-aurora-firmware omarchy omarchy-settings omarchy-mac omarchy-mac-boot \
                      speakerguardd speakerguardd-v2 aurora-speaker-upgrade aurora-sep libfprint-aurora; do
               printf '  %-26s %-40s %s\n' "$p" "$(grep "^$p " before.txt | cut -d' ' -f2 || true)" "$(grep "^$p " after.txt | cut -d' ' -f2 || echo '(absent)')"
             done
@@ -173,6 +204,9 @@ jobs:
             echo "login manager: $(sudo chroot /mnt/sys systemctl get-default 2>/dev/null); enabled: $(sudo chroot /mnt/sys systemctl list-unit-files --state=enabled --no-legend 2>/dev/null | grep -oE '^(sddm|greetd|gdm|ly|uwsm)[^ ]*' | tr '\n' ' ')"
             echo
             echo "first-boot keyring setup found in: $(tr "\n" " " < keyring-units.txt 2>/dev/null)"
+            echo
+            echo "missing libraries:"
+            grep -vx done missing-libs.txt || echo "  none"
             echo
             echo "warnings and errors:"
             grep -iE 'error|warning|failed|conflict' upgrade.log | head -40
@@ -188,8 +222,13 @@ jobs:
             ${{ runner.temp }}/before.txt
             ${{ runner.temp }}/after.txt
             ${{ runner.temp }}/keyring-units.txt
+            ${{ runner.temp }}/missing-libs.txt
           retention-days: 14
 
       - name: Fail when the upgrade did not complete
         run: |
           grep -qx 'pacman exit: 0' "$RUNNER_TEMP/upgrade.log"
+
+      - name: Fail when a package misses a library
+        run: |
+          [[ $(cat "$RUNNER_TEMP/missing-libs.txt") == done ]]

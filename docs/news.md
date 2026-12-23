@@ -2,6 +2,13 @@
 
 Newest first. The full work notes are in [work/](work/).
 
+**2026-12-23, through `omarchy update`:** **GPU drivers come from Omarchy's own repository again.** Our copy of
+`mesa-aurora` and `vulkan-aurora` asked for `libdisplay-info.so.3`, which Omarchy edge no longer has, so Vulkan stopped
+loading and Hyprland did not start ([#46](https://github.com/betizzel/omarchy-m5/issues/46), found by merlinkraemer).
+`[omarchy-m5]` no longer serves them; omacom's build drives the M5 Pro GPU and adds `opencl-aurora`. No need to run
+`bash enable` again. If the desktop doesn't start, log in on a console (Ctrl+Alt+F3) and run
+`sudo pacman -S omarchy/mesa-aurora omarchy/vulkan-aurora`.
+
 **2026-12-19, through `omarchy update`:** **Release 13: upstream's current kernel, Aura and speaker stack.**
 - **Kernel v272-31**: upstream's rtb-1 head e5ad5200 (the commit alarm-aurora pins as linux-aurora 71), 8 patches
   left. New from upstream: sleep work (USB and power-domain state kept across sleep, #1699; the audio block power-gates
