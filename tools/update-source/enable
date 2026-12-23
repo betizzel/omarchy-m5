@@ -1,10 +1,9 @@
 #!/bin/bash
 # Turn on the [omarchy-m5] package repository on a J714s installed from this repo's images.
 #
-# After this, `omarchy update` installs our tested builds of the J714s boot and graphics packages
-# (linux-aurora, omarchy-aurora-firmware, m1n1-aurora, hyprland-m5, mesa-aurora, vulkan-aurora,
-# aurora-sep, speakerguardd-v2, aurora-speaker-upgrade, and PipeWire with alarm-aurora's speaker
-# patches) from
+# After this, `omarchy update` installs our tested builds of the J714s boot and speaker packages
+# (linux-aurora, omarchy-aurora-firmware, m1n1-aurora, hyprland-m5, aurora-sep, speakerguardd-v2,
+# aurora-speaker-upgrade, and PipeWire with alarm-aurora's speaker patches) from
 # https://github.com/betizzel/omarchy-m5/releases/tag/repo-aarch64, signed with key
 # E86FAF980FDC450871B7EA99FCA533429F69AE22.
 #
@@ -27,14 +26,16 @@ BASE=https://github.com/betizzel/omarchy-m5/releases/download/repo-aarch64
 SNIPPET=/etc/pacman.d/omarchy-m5.conf
 CONF=/etc/pacman.conf
 MARKER="Include = $SNIPPET"
-SERVED=(linux-aurora omarchy-aurora-firmware m1n1-aurora hyprland-m5 mesa-aurora vulkan-aurora aurora-sep
-        speakerguardd-v2 aurora-speaker-upgrade)
+SERVED=(linux-aurora omarchy-aurora-firmware m1n1-aurora hyprland-m5 aurora-sep speakerguardd-v2
+        aurora-speaker-upgrade)
 # The image's other pins (release 10's pacman.conf minus SERVED and RELEASED).
 PINNED=(libfprint-aurora uboot-aurora)
 # Pins the images carry that are lifted once their new versions ran on a J714s: Omarchy 4.6
 # (greetd login screen) on 2026-12-10, with firmware j714s16-6 and hyprland-m5 0.57.2-6;
 # omacom's omarchy-mac 0.2.13 with release 12; omarchy-mac-boot 20261213 with release 13.
-RELEASED=(omarchy omarchy-settings omarchy-mac omarchy-mac-boot)
+# mesa-aurora and vulkan-aurora: omacom's own build drives the M5 Pro GPU, and it has to match the
+# libraries of the channel it comes from, so [omarchy] serves it (#46).
+RELEASED=(omarchy omarchy-settings omarchy-mac omarchy-mac-boot mesa-aurora vulkan-aurora)
 
 if [[ $EUID -eq 0 ]]; then SUDO=(); user=${SUDO_USER:-root}; else SUDO=(sudo); user=$USER; fi
 home=$(getent passwd "$user" | cut -d: -f6)
@@ -51,14 +52,14 @@ fix_conf() {
     cat "$CONF" >"$tmp"
   fi
   # IgnorePkg: what is there plus PINNED, minus SERVED and RELEASED, on one line under [options].
-  current=$(sed -n 's/^IgnorePkg[[:space:]]*=//p' "$tmp" | tr -s ' \t' '\n\n' | sed '/^$/d')
+  current=$(sed -n 's/^[[:space:]]*IgnorePkg[[:space:]]*=//p' "$tmp" | tr -s ' \t' '\n\n' | sed '/^$/d')
   for word in $current "${PINNED[@]}"; do
     [[ " ${SERVED[*]} " == *" $word "* ]] && continue
     [[ " ${RELEASED[*]} " == *" $word "* ]] && continue
     [[ " ${keep[*]} " == *" $word "* ]] && continue
     keep+=("$word")
   done
-  sed -i '/^IgnorePkg[[:space:]]*=/d' "$tmp"
+  sed -i '/^[[:space:]]*IgnorePkg[[:space:]]*=/d' "$tmp"
   sed -i "0,/^\[options\]/s||[options]\nIgnorePkg = ${keep[*]}|" "$tmp"
   if ! cmp -s "$tmp" "$CONF"; then
     "${SUDO[@]}" cp -f "$CONF" "$CONF.before-omarchy-m5"
@@ -74,14 +75,25 @@ if [[ ${1:-} == --hook ]]; then
 fi
 
 if [[ ${1:-} == --disable ]]; then
-  "${SUDO[@]}" sed -i "\|^$MARKER\$|d" "$CONF"
+  # Rewrite pacman.conf before removing the repo snippet: flatten and deduplicate IgnorePkg,
+  # drop released GPU/system packages, and pin the served packages again as the images ship them.
+  tmp=$(mktemp)
+  trap 'rm -f "$tmp"' EXIT
+  sed "\|^$MARKER\$|d" "$CONF" >"$tmp"
+  current=$(sed -n 's/^[[:space:]]*IgnorePkg[[:space:]]*=//p' "$tmp" | tr -s ' \t' '\n\n' | sed '/^$/d')
+  keep=()
+  for word in $current "${SERVED[@]}"; do
+    [[ " ${RELEASED[*]} " == *" $word "* ]] && continue
+    [[ " ${keep[*]} " == *" $word "* ]] && continue
+    keep+=("$word")
+  done
+  sed -i '/^[[:space:]]*IgnorePkg[[:space:]]*=/d' "$tmp"
+  sed -i "0,/^\[options\]/s||[options]\nIgnorePkg = ${keep[*]}|" "$tmp"
+  "${SUDO[@]}" install -m644 "$tmp" "$CONF"
+  rm -f "$tmp"
+  trap - EXIT
   "${SUDO[@]}" rm -f "$SNIPPET"
   rm -f "$hook"
-  # Pin the served packages again, as the images ship them.
-  tmp=$(mktemp)
-  current=$(sed -n 's/^IgnorePkg[[:space:]]*=//p' "$CONF")
-  sed -e '/^IgnorePkg[[:space:]]*=/d' -e "0,/^\[options\]/s||[options]\nIgnorePkg = $current ${SERVED[*]}|" "$CONF" >"$tmp"
-  "${SUDO[@]}" install -m644 "$tmp" "$CONF"; rm -f "$tmp"
   echo "[omarchy-m5] is off; its packages are pinned again."
   exit 0
 fi

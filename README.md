@@ -35,7 +35,8 @@ bash enable        # once: adds the signed [omarchy-m5] repo
 omarchy update     # from then on, like any other package
 ```
 
-Turned it on before 2026-11-27? Run `bash enable` once more to get the GPU drivers.
+GPU drivers come from Omarchy's own repository, not this one ([#46](https://github.com/betizzel/omarchy-m5/issues/46)).
+Turned it on before 2026-11-27? Run `bash enable` once more, or they stay pinned to an old build that draws in software.
 Turned it on before 2026-12-10? Run `bash enable` once more to get Omarchy 4.6 (the new login screen).
 Turned it on before 2026-12-12? Run `bash enable` once more, or the speakers stay silent on kernel v272-29 (it needs the new speakerguardd-v2).
 Installed image 11 and never ran `bash enable`? Since 2026-12-02 `omarchy update` stops with "conflicting files"
@@ -47,7 +48,7 @@ Installed image 11 and never ran `bash enable`? Since 2026-12-02 `omarchy update
 | | |
 | --- | --- |
 | **System level cache** | on for the first time (Aura #549): GPU memory bandwidth 1.2 to 1.6 times higher in tully-8888's measurements, level with macOS |
-| **GPU** | Mesa b55088aa4ee (omacom edge); the boot loader fills the M5 Pro's GPU operating points (Aura #534) |
+| **GPU** | omacom's Mesa from `[omarchy]`; the boot loader fills the M5 Pro's GPU operating points (Aura #534) |
 | **Microphones** | about 17 dB louder, from Isaac-Duarte's fix |
 | **Wi-Fi power save** | on by default, about -0.35 W (erikwb's measurement) |
 | **Kernel v272-31** | on upstream's current kernel (8 patches left): sleep power work, J714c SD reader, USB-C displays and sound card from upstream; USB UAS and uinput (tully-8888) |

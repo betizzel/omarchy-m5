@@ -1,8 +1,8 @@
 # The [omarchy-m5] package repository
 
 A signed pacman repository on the release [`repo-aarch64`](https://github.com/betizzel/omarchy-m5/releases/tag/repo-aarch64).
-It serves our tested builds of the J714s boot and graphics packages: `linux-aurora`, `omarchy-aurora-firmware`,
-`m1n1-aurora`, `hyprland-m5`, `mesa-aurora` and `vulkan-aurora` (since 2026-11-27), `aurora-sep` (since 2026-11-29),
+It serves our tested builds of the J714s boot and speaker packages: `linux-aurora`, `omarchy-aurora-firmware`,
+`m1n1-aurora`, `hyprland-m5`, `aurora-sep` (since 2026-11-29),
 the speaker stack `speakerguardd-v2`, `aurora-speaker-upgrade` and PipeWire with alarm-aurora's speaker patches
 (since 2026-12-12), plus the optional `omarchy-brightness-auto` and `wluma`. With it on, `omarchy update` brings new J714s builds like any other
 package, with no manual `pacman -U`.
@@ -17,9 +17,15 @@ omarchy update
 
 `enable --disable` turns it off and pins the served packages again.
 
+**GPU drivers (`mesa-aurora`, `vulkan-aurora`, `opencl-aurora`) come from `[omarchy]`.** From 2026-11-27 this repository
+served a copy of omacom's Mesa. Every channel got that one copy, so when edge moved to libdisplay-info 0.4 the copy
+still asked for `libdisplay-info.so.3`, Vulkan stopped loading and Hyprland did not start
+([#46](https://github.com/betizzel/omarchy-m5/issues/46)). omacom's build drives the M5 Pro GPU and matches the
+libraries of its own channel. If you are stuck on the old copy: `sudo pacman -S omarchy/mesa-aurora omarchy/vulkan-aurora`.
+
 **Turned it on before 2026-11-27?** Run `bash enable` once more (the same three lines). The older script kept
 `mesa-aurora` and `vulkan-aurora` pinned, so `omarchy update` stays on the j714s2 Mesa, which draws in software on
-the M5 Pro. The new run unpins them and installs the GPU build (e705eca833f).
+the M5 Pro. The new run unpins them.
 
 **Turned it on before 2026-11-29?** Run `bash enable` once more. The older script kept `aurora-sep` pinned, so
 `omarchy update` doesn't install aurora-sep 1.17-3. That version refuses to load the Touch ID driver
@@ -68,6 +74,9 @@ Tested on our J714s (2026-11-24):
 The repository key's private half is on the build host (`ush:~/m5/private/repo-signing`), with a backup in
 the Actions secret `REPO_SIGNING_KEY`. Never copy it anywhere else.
 
+The usual way is the `publish-repo` workflow: it adds a draft release's packages, retires the files named in `retire`,
+and signs with the Actions secret. Leave `candidate` empty to only retire. Do a dry run first. By hand:
+
 1. Put the tested `.pkg.tar.zst` in `ush:~/m5/repo-aarch64/`. Remove the version it replaces; the
    repository keeps one version of each package.
 2. Sign the packages and rebuild the database there, in `archlinux:base-devel` with the key mounted at
@@ -76,4 +85,6 @@ the Actions secret `REPO_SIGNING_KEY`. Never copy it anywhere else.
    files, not repo-add's symlinks) to the `repo-aarch64` release with `--clobber`. Delete the replaced
    package's assets.
 
-Only publish a package that has booted on a J714s and passed this repo's update-check.
+Only publish a package that has booted on a J714s and passed this repo's update-check. Don't serve a copy of a package
+that `[omarchy]` already ships: it can't follow the library versions of each channel. update-check fails when a
+served package or the GPU driver misses a library after the upgrade.

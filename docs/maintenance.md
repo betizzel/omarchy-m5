@@ -2,6 +2,14 @@
 
 Pull requests and issues on this repo: what came in, what we did, where it stands. Newest first.
 
+## 2026-12-23: #46, stale GPU drivers
+
+| Item | Who | What happened | State |
+| --- | --- | --- | --- |
+| #46 Vulkan doesn't load after `omarchy update` | merlinkraemer, confirmed by Janso123 | `[omarchy-m5]` sits above `[omarchy]`, so its byte copy of omacom's edge Mesa (`27.0.0_devel.20261211`) won over `20261220`. The copy's `libvulkan_asahi.so` needs `libdisplay-info.so.3`; edge ships libdisplay-info 0.4.0 (`.so.4`), rc and stable still 0.3.0. Newer copies would break stable and rc instead, so we stop serving both packages and each channel uses its own set | fixed in `enable` and docs; retire the two files with publish-repo (below) |
+| Retire | this repo | publish-repo with an empty `candidate` and `retire` set to `mesa-aurora-1.27.0.0_devel.20261211.242281.b55088aa4ee-2-aarch64.pkg.tar.zst vulkan-aurora-1.27.0.0_devel.20261211.242281.b55088aa4ee-2-aarch64.pkg.tar.zst`. Dry run first, then for real | to do |
+| Why pacman and update-check missed it | this repo | The packages depend on `libdisplay-info` without a version, and update-check only looked at pacman's exit code. It now runs `ldd` over our packages, the GPU drivers, Hyprland and greetd after the upgrade, and fails on a missing library | in update-check |
+
 ## 2026-12-19: release 13
 
 | Item | Who | What happened | State |

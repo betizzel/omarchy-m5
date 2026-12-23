@@ -2,6 +2,7 @@ name: publish-repo
 
 # Publishes a tested candidate (a draft release holding package files, epoch ':' already
 # renamed to '.') into the signed pacman repo served as the repo-aarch64 release.
+# Without a candidate it only retires packages.
 # Signs with the REPO_SIGNING_KEY secret, so no signing key is needed on any build host.
 # With dry_run (the default) it only builds and signs the new database and keeps it as an
 # artifact; nothing in the release changes.
@@ -10,8 +11,9 @@ on:
   workflow_dispatch:
     inputs:
       candidate:
-        description: Draft release tag holding the tested packages
-        required: true
+        description: Draft release tag holding the tested packages (empty to only retire)
+        required: false
+        default: ""
       retire:
         description: Space-separated package files to delete from repo-aarch64 (with their .sig)
         required: false
@@ -54,9 +56,10 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
+          [[ -n $CANDIDATE || -n $RETIRE ]] || { echo "nothing to add or retire"; exit 1; }
           mkdir -p repo new
           gh release download repo-aarch64 -R "$REPO" -D repo -p '*.pkg.tar.zst' -p '*.pkg.tar.zst.sig' -p 'omarchy-m5-repo.asc'
-          gh release download "$CANDIDATE" -R "$REPO" -D new -p '*.pkg.tar.zst'
+          [[ -z $CANDIDATE ]] || gh release download "$CANDIDATE" -R "$REPO" -D new -p '*.pkg.tar.zst'
           # The published key must be the one we sign with.
           gpg --batch --with-colons --import-options show-only --import repo/omarchy-m5-repo.asc | grep -q "^fpr:::::::::$KEY_FPR:"
           # Every served package keeps a valid signature from our key.
@@ -64,6 +67,7 @@ jobs:
 
       - name: Retire, add and sign
         run: |
+          shopt -s nullglob   # new/ is empty when only retiring
           for f in $RETIRE; do
             [[ -f repo/$f ]] || { echo "not served: $f"; exit 1; }
             rm -f "repo/$f" "repo/$f.sig"; echo "retire $f"
@@ -109,6 +113,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           cd repo
+          shopt -s nullglob
           for f in ../new/*.pkg.tar.zst; do b=$(basename "$f"); gh release upload repo-aarch64 -R "$REPO" --clobber "$b" "$b.sig"; done
           gh release upload repo-aarch64 -R "$REPO" --clobber omarchy-m5.db omarchy-m5.db.sig omarchy-m5.db.tar.zst omarchy-m5.db.tar.zst.sig \
             omarchy-m5.files omarchy-m5.files.sig omarchy-m5.files.tar.zst omarchy-m5.files.tar.zst.sig
